@@ -71,6 +71,13 @@ struct HomeView: View {
     @State private var weekDays: [HomeWeek.Day] = []
     @State private var weekLanguages: [HomeWeek.LanguageCount] = []
 
+    /// The code blocks in this week's notes, newest note first, and the
+    /// language the Code This Week row is filtered to (`nil`: all).
+    @State private var weekSnippets: [CodeSnippet] = []
+    @State private var codeFilter: CodeLanguage?
+    /// This week's notes by the key their snippets carry, kept with them.
+    @State private var weekPages: [String: Page] = [:]
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appExtensions) private var extensions
@@ -187,6 +194,8 @@ struct HomeView: View {
                     }
                 }
 
+                codeThisWeek
+
                 sectionHeading("Notebooks") { EmptyView() }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: HomeLayout.coverMinimumWidth(isCompact: isCompact)), spacing: gridSpacing)], spacing: gridSpacing) {
                     ForEach(sections.folders) { tile in
@@ -258,12 +267,72 @@ struct HomeView: View {
         let now = Date.now
         weekDays = HomeWeek.days(noteDates: pages.map(\.modifiedAt), now: now)
         guard let weekAgo = Calendar.current.date(byAdding: .day, value: -7, to: now) else { return }
-        let texts = pages.filter { $0.modifiedAt > weekAgo }.prefix(40).map(\.content)
-        let languages = await Task.detached(priority: .utility) {
-            HomeWeek.languages(in: texts.map { NoteInfo(content: $0) })
+        var byKey: [String: Page] = [:]
+        let notes = pages.filter { $0.modifiedAt > weekAgo }.prefix(40).compactMap { page -> (id: String, text: String)? in
+            guard let id = NoteMemory.key(for: page.persistentModelID) else { return nil }
+            byKey[id] = page
+            return (id, page.content)
+        }
+        let (languages, snippets) = await Task.detached(priority: .utility) {
+            (
+                HomeWeek.languages(in: notes.map { NoteInfo(content: $0.text) }),
+                notes.flatMap { CodeIndex.snippets(in: $0.text, noteID: $0.id) }
+            )
         }.value
         guard !Task.isCancelled else { return }
         weekLanguages = languages
+        weekPages = byKey
+        weekSnippets = snippets
+    }
+
+    // MARK: Code this week
+
+    /// Code This Week: the blocks written in the past seven days as cards,
+    /// two rows of them, filtered by language. A tap opens the note; the
+    /// corner button copies the code.
+    @ViewBuilder
+    private var codeThisWeek: some View {
+        let shown = CodeIndex.filter(weekSnippets, language: codeFilter)
+        if !weekSnippets.isEmpty {
+            sectionHeading("Code This Week") {
+                codeFilterMenu
+            }
+            let columns = isCompact ? 1 : max(2, Int((contentWidth + gridSpacing) / (260 + gridSpacing)))
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: gridSpacing, alignment: .top), count: columns),
+                alignment: .leading,
+                spacing: gridSpacing
+            ) {
+                ForEach(shown.prefix(columns * 2)) { snippet in
+                    if let page = weekPages[snippet.noteID], page.modelContext != nil, !page.isDeleted {
+                        CodeSnippetCard(snippet: snippet, noteTitle: page.displayTitle) {
+                            open(page)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var codeFilterMenu: some View {
+        Menu {
+            Picker("Language", selection: $codeFilter) {
+                Text("All Languages").tag(CodeLanguage?.none)
+                ForEach(CodeIndex.languages(in: weekSnippets), id: \.language) { entry in
+                    Text("\(entry.language.displayName) (\(entry.count))").tag(CodeLanguage?.some(entry.language))
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                if let codeFilter {
+                    Circle().fill(codeFilter.color).frame(width: 8, height: 8)
+                }
+                Text(codeFilter?.displayName ?? String(localized: "All Languages"))
+                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+            }
+            .font(.body)
+        }
+        .accessibilityIdentifier("homeCodeFilter")
     }
 
     // MARK: Header
@@ -719,5 +788,84 @@ private struct HeaderButtonFace: ViewModifier {
                     .strokeBorder(HomePalette.separator, lineWidth: 0.5)
             }
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// A code block on Home: its language and note across the top with a copy
+/// button, the first lines of the code under them in the code's own font.
+struct CodeSnippetCard: View {
+    let snippet: CodeSnippet
+    let noteTitle: String
+    var onOpen: () -> Void
+
+    @State private var copied = false
+
+    var body: some View {
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 7) {
+                    Circle()
+                        .fill(snippet.language?.color ?? .secondary)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
+                    Text(snippet.language?.displayName ?? String(localized: "Code"))
+                        .fontWeight(.semibold)
+                    Text(noteTitle)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text("^[\(snippet.lineCount) line](inflect: true)")
+                        .foregroundStyle(.secondary)
+                }
+                .font(Design.meta(.caption))
+                .padding(.leading, 12)
+                .padding(.trailing, 44)
+                .frame(minHeight: 34)
+
+                Divider()
+
+                Text(snippet.preview(lines: 4))
+                    .font(.system(.footnote, design: .monospaced))
+                    .foregroundStyle(.primary.opacity(0.85))
+                    .lineLimit(4)
+                    .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
+                    .padding(12)
+            }
+            .background {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(HomePalette.card)
+                    .paperShadow(lift: 0.6)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(HomePalette.separator, lineWidth: 0.5)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.pressableCard)
+        .overlay(alignment: .topTrailing) {
+            Button {
+#if canImport(UIKit)
+                UIPasteboard.general.string = snippet.code
+                Haptics.copyBlock()
+#endif
+                copied = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(1.5))
+                    copied = false
+                }
+            } label: {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(copied ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+                    .frame(width: 40, height: 34)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(copied ? "Copied" : "Copy Code")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(snippet.language?.displayName ?? "Code") in \(noteTitle)")
+        .accessibilityHint("Opens the note")
     }
 }
