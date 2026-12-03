@@ -441,7 +441,7 @@ struct HomeView: View {
                     Text(HomeDeskFacts.line(noteDates: pages.map(\.modifiedAt), folderCount: folders.count, now: timeline.date))
                         .font(Design.meta(.footnote))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
             }
             Spacer(minLength: 12)
@@ -472,13 +472,15 @@ struct HomeView: View {
                     .padding(.vertical, isCompact ? 0 : 4)
 
                 VStack(alignment: .leading, spacing: isCompact ? 4 : 10) {
+                    // Its own line, so the details under the title keep
+                    // their room (they were cut off with it beside them).
+                    Text("Continue")
+                        .font(Design.meta(.caption).weight(.semibold))
+                        .foregroundStyle(.tint)
                     Text(page.displayTitle)
                         .font(isCompact ? .headline : .system(size: 26, weight: .bold))
                         .lineLimit(2)
                     HStack(spacing: 8) {
-                        Text("Continue")
-                            .foregroundStyle(.tint)
-                        Text("·")
                         if let folder = page.folder {
                             Circle()
                                 .fill(Color(hex: folder.color.base))
