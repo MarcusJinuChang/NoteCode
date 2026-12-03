@@ -250,6 +250,7 @@ extension DocumentTextView.Coordinator {
                 keeping: textView.selectedRange
             ) else { return }
             apply(edit, to: textView)
+            Haptics.checkBox()
 
         case .formula(let span):
             presentFormulaEditor(for: span, in: textView)

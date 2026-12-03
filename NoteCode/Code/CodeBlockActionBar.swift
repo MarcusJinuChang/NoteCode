@@ -32,8 +32,15 @@ final class CodeBlockActionBar: UIView {
     /// Gap between the copy button and the right edge of the panel.
     static let margin: CGFloat = 8
 
+    /// How wide the Run pill is: the play glyph and "Run" (3 Dec 2026,
+    /// docs/plans/ui-upgrade.md U2; it was a square glyph like copy's).
+    static let runWidth: CGFloat = 64
+
+    /// How tall the Run pill is, inside the bar's height.
+    static let runHeight: CGFloat = 26
+
     static var size: CGSize {
-        CGSize(width: buttonSide * 2 + spacing, height: buttonSide)
+        CGSize(width: runWidth + spacing + buttonSide, height: buttonSide)
     }
 
     /// Size when the run button is hidden — an untagged fence has nowhere to
@@ -42,12 +49,9 @@ final class CodeBlockActionBar: UIView {
         CGSize(width: buttonSide, height: buttonSide)
     }
 
-    private let runButton = CodeBlockActionBar.makeButton(
-        systemName: "play.fill",
-        tint: .tintColor,
-        label: "Run code block",
-        identifier: "codeBlockRun"
-    )
+    /// The block's main action, so it is the accent's filled pill rather
+    /// than one glyph among two.
+    private let runButton = RunPill()
 
     private let copyButton = CodeBlockActionBar.makeButton(
         systemName: "doc.on.doc",
@@ -56,20 +60,14 @@ final class CodeBlockActionBar: UIView {
         identifier: "codeBlockCopy"
     )
 
-    private let stack = UIStackView()
-
     /// Restores the copy button's icon after the tick shown on a successful copy.
     private var resetCopyIcon: DispatchWorkItem?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
 
-        stack.axis = .horizontal
-        stack.spacing = Self.spacing
-        stack.distribution = .fillEqually
-        stack.addArrangedSubview(runButton)
-        stack.addArrangedSubview(copyButton)
-        addSubview(stack)
+        addSubview(runButton)
+        addSubview(copyButton)
 
         runButton.addTarget(self, action: #selector(runTapped), for: .touchUpInside)
         copyButton.addTarget(self, action: #selector(copyTapped), for: .touchUpInside)
@@ -80,9 +78,17 @@ final class CodeBlockActionBar: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// Copy is square at the right end; Run is the pill to its left, centred
+    /// on the bar's height.
     override func layoutSubviews() {
         super.layoutSubviews()
-        stack.frame = bounds
+        copyButton.frame = CGRect(x: bounds.maxX - Self.buttonSide, y: bounds.minY, width: Self.buttonSide, height: bounds.height)
+        runButton.frame = CGRect(
+            x: copyButton.frame.minX - Self.spacing - Self.runWidth,
+            y: bounds.midY - Self.runHeight / 2,
+            width: Self.runWidth,
+            height: Self.runHeight
+        )
     }
 
     /// - Parameters:
@@ -121,7 +127,10 @@ final class CodeBlockActionBar: UIView {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.copiedShown, execute: reset)
     }
 
-    @objc private func runTapped() { onRun?() }
+    @objc private func runTapped() {
+        Haptics.run()
+        onRun?()
+    }
 
     @objc private func copyTapped() { onCopy?() }
 
@@ -168,6 +177,56 @@ final class CodeBlockActionBar: UIView {
             width: size.width,
             height: size.height
         )
+    }
+}
+
+/// Run as a filled pill in the accent: the play glyph and the word. Its label
+/// is white, or black when the reader's accent is too pale to carry white
+/// (`AccentPalette.labelOnFillIsBlack`, as `accentFill` does in SwiftUI).
+final class RunPill: UIButton {
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        var configuration = UIButton.Configuration.filled()
+        configuration.cornerStyle = .capsule
+        configuration.image = UIImage(
+            systemName: "play.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .bold)
+        )
+        configuration.imagePadding = 4
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 12)
+        configuration.attributedTitle = AttributedString(
+            String(localized: "Run"),
+            attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 13, weight: .semibold)])
+        )
+        self.configuration = configuration
+        accessibilityLabel = String(localized: "Run code block")
+        accessibilityIdentifier = "codeBlockRun"
+        isPointerInteractionEnabled = true
+        applyColours()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func tintColorDidChange() {
+        super.tintColorDidChange()
+        applyColours()
+    }
+
+    private func applyColours() {
+        configuration?.baseBackgroundColor = tintColor
+        configuration?.baseForegroundColor = Self.labelIsBlack(on: tintColor) ? .black : .white
+    }
+
+    /// Whether `fill` is too pale for white lettering.
+    static func labelIsBlack(on fill: UIColor) -> Bool {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard fill.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return false }
+        let hex = (Int(red * 255) << 16) | (Int(green * 255) << 8) | Int(blue * 255)
+        return AccentPalette.labelOnFillIsBlack(hex)
     }
 }
 

@@ -120,6 +120,10 @@ struct Hotbar: View {
         .animation(.snappy, value: showsOptions)
         .animation(.snappy, value: showsTextRow)
         .offset(dragOffset)
+        // A tick for each tool picked, and a light tap when the page changes
+        // hands between text and ink (docs/plans/ui-upgrade.md U2).
+        .sensoryFeedback(.selection, trigger: editor.inkTool.kind)
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: editor.mode)
     }
 
     // MARK: Options row
