@@ -181,7 +181,7 @@ extension PageViewTests {
             let marginX = frame.minX + 20 * page.displayScale
             let onPage = try Self.pixel(of: page, at: CGPoint(x: marginX, y: 450))
 
-            #expect(Self.near(beside, Self.bytes(.secondarySystemBackground, in: style)), "beside: \(beside)")
+            #expect(Self.near(beside, Self.bytes(PageView.surroundColor, in: style)), "beside: \(beside)")
             #expect(Self.near(onPage, Self.bytes(.systemBackground, in: style)), "on the page: \(onPage)")
             // The page's column runs the full height of the area, not just the
             // note: the corners are the only part of it that gives way.
@@ -205,7 +205,7 @@ extension PageViewTests {
             let inGap = page.textView.convert(CGPoint(x: layout.pageSize.width / 2, y: gapY), to: page)
             let onSheet = page.textView.convert(CGPoint(x: PageLayout.margin / 2, y: gapY + 100), to: page)
 
-            #expect(Self.near(try Self.pixel(of: page, at: inGap), Self.bytes(.secondarySystemBackground, in: style)))
+            #expect(Self.near(try Self.pixel(of: page, at: inGap), Self.bytes(PageView.surroundColor, in: style)))
             #expect(Self.near(try Self.pixel(of: page, at: onSheet), Self.bytes(.systemBackground, in: style)))
         }
 
