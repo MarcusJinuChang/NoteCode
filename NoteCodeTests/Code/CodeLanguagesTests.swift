@@ -189,12 +189,12 @@ struct CodeLanguagesTests {
     @Test("The menu lists the languages, then Output, then Code")
     func menu() {
         #expect(CodeBlockKind.menu.map(\.displayName) ==
-            ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL", "Output", "Code"])
+            ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL", "Swift", "TypeScript", "Kotlin", "Bash", "HTML", "CSS", "JSON", "YAML", "Output", "Code"])
     }
 
-    @Test("Only SQL carries a subtitle, and the two groups are the menu")
+    @Test("Only the languages that can't run carry a subtitle, and the two groups are the menu")
     func subtitles() {
-        #expect(CodeBlockKind.menu.compactMap(\.subtitle) == ["Copy only"])
+        #expect(CodeBlockKind.menu.filter { $0.subtitle != nil } == CodeLanguage.allCases.filter { !$0.canRun }.map(CodeBlockKind.language))
         #expect(CodeBlockKind.language(.sql).subtitle == "Copy only")
         #expect(CodeBlockKind.languages + CodeBlockKind.others == CodeBlockKind.menu)
     }

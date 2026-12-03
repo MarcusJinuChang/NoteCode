@@ -71,7 +71,7 @@ struct DocumentParserSnapshotTests {
     @Test("The corpus parses as it did before the split")
     func corpusSnapshot() {
         let snapshot = Self.snapshot(of: Self.corpus)
-        #expect(Self.digest(snapshot) == 6112648562883756245, "digest \(Self.digest(snapshot)) over \(snapshot.count) characters")
+        #expect(Self.digest(snapshot) == 4878835601638313553, "digest \(Self.digest(snapshot)) over \(snapshot.count) characters")
     }
 
     @Test("The pages and code fixtures parse as they did before the split", arguments: [DebugFixture.pages, .code])

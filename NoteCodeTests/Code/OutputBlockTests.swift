@@ -242,7 +242,7 @@ struct OutputBlockTests {
 
         let actions = button.choices()
         #expect(actions.first { $0.title == "SQL" }?.subtitle == "Copy only")
-        #expect(actions.filter { $0.subtitle != nil }.count == 1)
+        #expect(actions.filter { $0.subtitle != nil }.count == CodeLanguage.allCases.filter { !$0.canRun }.count)
         #expect(actions.first { $0.title == "Output" }?.state == .on, "the block's own kind is ticked")
         #expect(actions.filter { $0.state == .on }.count == 1)
     }

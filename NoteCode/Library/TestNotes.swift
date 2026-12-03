@@ -293,6 +293,42 @@ nonisolated enum TestNotes {
         ORDER BY runs DESC;
         ```
 
+        ## Copy only: Swift, TypeScript, Kotlin, Bash, HTML, CSS, JSON, YAML
+
+        ```swift
+        let squares = (1...5).map { $0 * $0 }
+        print(squares)
+        ```
+
+        ```typescript
+        const add = (a: number, b: number): number => a + b;
+        ```
+
+        ```kotlin
+        fun main() { println(listOf(1, 2, 3).sum()) }
+        ```
+
+        ```bash
+        for f in *.cpp; do g++ "$f" -o "${f%.cpp}"; done
+        ```
+
+        ```html
+        <p class="note">Hello</p>
+        ```
+
+        ```css
+        .note { color: #fa8500; }
+        ```
+
+        ```json
+        {"course": "CS133", "credits": 4}
+        ```
+
+        ```yaml
+        course: CS133
+        credits: 4
+        ```
+
         ## Tags people write
 
         ```py
