@@ -384,6 +384,7 @@ struct ListEditingTests {
         var plain = MarkdownFormatting.CaretFormatting()
         plain.sizes = [MarkdownFormatting.SizeSample(headingLevel: 0, size: nil)]
         plain.canResize = true
+        plain.canAlign = true
         #expect(state("plain| text") == plain)
         // Code has no inline formatting, though the row now knows it is in code.
         var inCode = MarkdownFormatting.CaretFormatting()
