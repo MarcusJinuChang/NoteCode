@@ -73,9 +73,8 @@ struct TextOptionsRow: View {
             .padding(isVertical ? .vertical : .horizontal, 2)
         }
         .background(alignment: style?.faceAlignment ?? .center) {
-            Capsule()
-                .fill(Color(.systemBackground))
-                .overlay(Capsule().strokeBorder(.separator, lineWidth: 0.5))
+            Color.clear
+                .barMaterial(in: .capsule)
                 .frame(
                     width: isVertical ? OptionsRowStyle.thickness : nil,
                     height: isVertical ? nil : OptionsRowStyle.thickness

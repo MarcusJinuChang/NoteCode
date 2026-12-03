@@ -60,9 +60,8 @@ final class CodeKeysRow: UIInputView, UIInputViewAudioFeedback {
     private func build() {
         capsule.translatesAutoresizingMaskIntoConstraints = false
         capsule.cornerConfiguration = .capsule()
-        capsule.backgroundColor = BarMaterial.uiColor
-        capsule.layer.borderWidth = 0.5
-        capsule.layer.borderColor = BarMaterial.uiEdge.cgColor
+        // Glass, like the other floating bars (`BarMaterial`).
+        capsule.effect = UIGlassEffect(style: .regular)
         addSubview(capsule)
 
         let leading = keyStack([.indent, .outdent])

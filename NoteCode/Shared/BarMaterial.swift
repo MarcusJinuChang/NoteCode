@@ -3,10 +3,12 @@ import SwiftUI
 import UIKit
 #endif
 
-/// The one surface every bar is drawn on: the hotbar, its options rows, the
-/// code keys row and the top bar. Opaque, with a hairline edge, so a bar
-/// reads the same over a page, ink or the surround and no glass is involved
-/// (docs/archive/release-1.0/W-window.md › W4).
+/// The surface the floating bars are drawn on: the hotbar, its options rows,
+/// the code keys row and the window control. Liquid Glass since 3 Dec 2026
+/// (Marcus: "glass on floating bars only", docs/plans/ui-upgrade.md), which
+/// undoes 1.0's W4 for the controls that float over the page; the page, cards
+/// and code panels stay solid. `uiColor` and `edge` remain for the few solid
+/// surfaces that still want the old bar tone.
 enum BarMaterial {
     #if canImport(UIKit)
     /// A step off the page in both appearances: white on a light page's
@@ -20,10 +22,12 @@ enum BarMaterial {
 }
 
 extension View {
-    /// Draws the view on the bar surface, clipped to `shape`.
-    func barMaterial<S: InsettableShape>(in shape: S) -> some View {
-        background(BarMaterial.fill, in: shape)
-            .overlay { shape.strokeBorder(BarMaterial.edge, lineWidth: 0.5) }
+    /// Draws the view on a floating bar's glass, in `shape`. Regular glass, not
+    /// clear: the bars float over text and ink, not over media. Reduce
+    /// Transparency, Increase Contrast and the reader's tint setting are the
+    /// system's to apply.
+    func barMaterial<S: Shape>(in shape: S) -> some View {
+        glassEffect(.regular, in: shape)
     }
 
     /// Dims a bar the way a sheet dims the page beside it: black at 0.2, the

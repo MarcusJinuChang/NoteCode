@@ -52,21 +52,18 @@ struct NoteHeader: ToolbarContent {
             ToolbarItem(placement: .primaryAction) {
                 item
             }
-            .sharedBackgroundVisibility(.hidden)
         }
 
         ToolbarItem(placement: .primaryAction) {
             NoteShareButton(editor: editor, title: page.displayTitle, fallbackText: page.content)
                 .tint(.primary)
         }
-        .sharedBackgroundVisibility(.hidden)
 #endif
 
         ToolbarItem(placement: .primaryAction) {
             more
                 .tint(.primary)
         }
-        .sharedBackgroundVisibility(.hidden)
     }
 
     /// The top left. `.topBarLeading` is iOS's only; the Mac's leading
