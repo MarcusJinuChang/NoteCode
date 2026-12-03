@@ -103,9 +103,7 @@ struct CodeBlockActionBarTests {
         let bar = CodeBlockActionBar(frame: .zero)
         bar.configure(showsRun: false)
 
-        let buttons = bar.subviews
-            .flatMap(\.subviews)
-            .compactMap { $0 as? UIButton }
+        let buttons = bar.subviews.compactMap { $0 as? UIButton }
 
         #expect(buttons.count == 2)
         #expect(buttons.filter { !$0.isHidden }.count == 1)
@@ -117,9 +115,7 @@ struct CodeBlockActionBarTests {
         let bar = CodeBlockActionBar(frame: .zero)
         bar.configure(showsRun: true)
 
-        let labels = bar.subviews
-            .flatMap(\.subviews)
-            .compactMap { ($0 as? UIButton)?.accessibilityLabel }
+        let labels = bar.subviews.compactMap { ($0 as? UIButton)?.accessibilityLabel }
 
         #expect(labels == ["Run code block", "Copy code block"])
     }
@@ -132,7 +128,7 @@ struct CodeBlockActionBarTests {
         bar.onRun = { ran = true }
         bar.onCopy = { copied = true }
 
-        let buttons = bar.subviews.flatMap(\.subviews).compactMap { $0 as? UIButton }
+        let buttons = bar.subviews.compactMap { $0 as? UIButton }
         for button in buttons {
             button.sendActions(for: .touchUpInside)
         }
