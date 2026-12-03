@@ -29,8 +29,21 @@ private struct SelectedRowBackground: ViewModifier {
     @AppStorage(SettingKeys.General.accent) private var accent
 
     func body(content: Content) -> some View {
+        // The open note is a sheet lifted off the desk: the card's colour
+        // with its shadow, and a wash of the accent so it still reads as
+        // chosen at a glance.
         content.listRowBackground(
-            isSelected ? RowSelectionTint.color(isDark: colorScheme == .dark, accent: accent) : nil
+            isSelected
+                ? RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Design.card)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(RowSelectionTint.color(isDark: colorScheme == .dark, accent: accent).opacity(0.45))
+                    }
+                    .paperShadow(lift: 0.4)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                : nil
         )
     }
 }
@@ -51,9 +64,10 @@ struct NoteRow: View {
         HStack(spacing: 12) {
             NoteThumbnailView(page: page)
                 .frame(width: NoteListMetrics.thumbnailSize.width, height: NoteListMetrics.thumbnailSize.height)
-            VStack(alignment: .leading) {
+                .paperShadow(lift: 0.35)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(page.displayTitle)
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
                 HStack(spacing: 4) {
                     if page.isTextLocked {
                         Image(systemName: "lock.fill")
@@ -70,10 +84,11 @@ struct NoteRow: View {
                         format: Date.FormatStyle(date: .abbreviated, time: .shortened)
                     )
                 }
-                .font(.caption)
+                .font(Design.meta(.caption))
                 .foregroundStyle(.secondary)
             }
         }
+        .padding(.vertical, 2)
         .padding(.leading, NoteListMetrics.indent(depth))
         .opensOnTapInCompactWidth(onOpen)
         .contextMenu { menu }
@@ -104,6 +119,7 @@ struct NoteResultRow: View {
         HStack(spacing: 12) {
             NoteThumbnailView(page: page)
                 .frame(width: NoteListMetrics.thumbnailSize.width, height: NoteListMetrics.thumbnailSize.height)
+                .paperShadow(lift: 0.35)
             VStack(alignment: .leading, spacing: 2) {
                 Text(search.highlighted(page.displayTitle))
                     .font(.headline)
@@ -164,14 +180,15 @@ struct FolderRow: View {
             .accessibilityLabel(isOpen ? "Close \(folder.name)" : "Open \(folder.name)")
             .accessibilityIdentifier("folderArrow")
 
-            HStack(spacing: 10) {
-                FolderBadge(folder: folder)
+            HStack(spacing: 12) {
+                NotebookMini(color: folder.color)
                 Text(folder.name)
                     .fontWeight(.semibold)
             }
             .accessibilityElement(children: .combine)
             Spacer()
             Text(section.noteCount, format: .number)
+                .font(Design.meta(.footnote))
                 .foregroundStyle(.secondary)
         }
         .padding(.leading, NoteListMetrics.indent(depth))

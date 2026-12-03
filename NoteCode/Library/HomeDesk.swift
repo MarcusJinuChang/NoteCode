@@ -125,6 +125,32 @@ struct NotebookCover: View {
     }
 }
 
+/// A notebook cover small enough for a list row: the cover's colour with its
+/// spine shaded, the same book as Home's, so a folder looks the same in the
+/// sidebar as on the desk.
+struct NotebookMini: View {
+    let color: FolderColor
+    var height: CGFloat = 24
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: 1.5, bottomLeadingRadius: 1.5,
+            bottomTrailingRadius: 4, topTrailingRadius: 4,
+            style: .continuous
+        )
+        shape
+            .fill(Color(hex: color.cover))
+            .overlay(alignment: .leading) {
+                LinearGradient(colors: [.black.opacity(0.28), .black.opacity(0.06)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: height * 0.2)
+            }
+            .clipShape(shape)
+            .frame(width: height * 0.78, height: height)
+            .paperShadow(lift: 0.3)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The New Folder cover: an empty outline where a notebook would go.
 struct BlankNotebookCover: View {
     @Environment(\.colorScheme) private var colorScheme
