@@ -43,6 +43,8 @@ struct SettingKeysTests {
         #expect(N.viewMode.defaultValue.rawValue == "seamless")
         #expect(N.sort.name == "noteSort")
         #expect(N.sort.defaultValue.rawValue == "modified;descending")
+        #expect(N.spotlight.name == "spotlight")
+        #expect(N.spotlight.defaultValue == true)
 
         #expect(W.showMarkdown.name == "showMarkdown")
         #expect(W.showMarkdown.defaultValue.rawValue == "whileEditing")

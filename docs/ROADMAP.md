@@ -71,8 +71,8 @@ Ranked; effort in brackets.
 
 Unranked:
 
-- **Apple platform hooks:** Spotlight indexing, App Intents (New Note, Open
-  Last Note), a widget, a Share extension.
+- **Apple platform hooks:** a widget and a Share extension. (Spotlight
+  indexing and the New Note / Open Last Note intents were built 3 Dec 2026.)
 - **PDF import and annotation**, and handwriting to text beyond Scribble.
 - **`Page.paperStyle`, `Page.runDestination` and `Folder.runDestination`**
   are unused and kept only so version 1's hashes hold; drop them with the

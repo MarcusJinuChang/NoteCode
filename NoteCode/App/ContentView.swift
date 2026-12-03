@@ -3,6 +3,7 @@
 //  NoteCode
 //
 
+import CoreSpotlight
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
@@ -126,6 +127,10 @@ struct ContentView: View {
 #endif
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// New Note and Open Last Note from Shortcuts and Siri (`NoteIntents`).
+    private let appRequests = AppRequests.shared
     @Environment(\.appExtensions) private var extensions
     /// What the launch delay and Home's settling are measured on.
     @Environment(\.debounceClock) private var debounceClock
@@ -218,6 +223,7 @@ struct ContentView: View {
             launch.makeWelcomeNoteOnFirstLaunch(in: modelContext, extensions: extensions)
             launch.purgeExpiredNotes(in: modelContext)
             launch.pruneNoteMemory(in: modelContext)
+            await reindexSpotlight()
         }
         .onChange(of: selection) { closed, _ in
             if selection != newPage { newPage = nil }
@@ -247,6 +253,47 @@ struct ContentView: View {
         .onDisappear {
             if let claimedKey { openNotes.release(claimedKey, by: window) }
             claimedKey = nil
+        }
+        .onChange(of: appRequests.pending, initial: true) { handleAppRequest() }
+        .onContinueUserActivity(CSSearchableItemActionType, perform: openSpotlightResult)
+        // Leaving the app is when the index catches up with what was written.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { Task { await reindexSpotlight() } }
+        }
+    }
+
+    // MARK: Spotlight and Shortcuts
+
+    /// Puts every live note in the system's search (`NoteSpotlight`). Not
+    /// for a store in memory or a debug launch's notes, which aren't the
+    /// reader's.
+    private func reindexSpotlight() async {
+        guard !storageIsEphemeral else { return }
+#if DEBUG && canImport(UIKit)
+        if DebugSession.shared.options.isActive { return }
+#endif
+        await NoteSpotlight.reindex(in: modelContext)
+    }
+
+    /// A Spotlight result: the note it names, opened as Home opens one.
+    private func openSpotlightResult(_ activity: NSUserActivity) {
+        guard let key = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+              let page = NoteSpotlight.note(forKey: key, in: modelContext)
+        else { return }
+        open(page)
+    }
+
+    /// What an intent asked for, once, in the first window to see it.
+    private func handleAppRequest() {
+        guard appRequests.pending != nil, let request = appRequests.take() else { return }
+        switch request {
+        case .newNote:
+            newNote()
+        case .openLastNote:
+            guard let key = NoteMemory().lastOpenedKey(),
+                  let page = NoteSpotlight.note(forKey: key, in: modelContext)
+            else { return }
+            open(page)
         }
     }
 

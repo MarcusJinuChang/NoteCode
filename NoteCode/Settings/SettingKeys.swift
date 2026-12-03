@@ -52,6 +52,9 @@ nonisolated enum SettingKeys {
         static let opensAfterCreating = SettingKey(name: "openNoteAfterCreating", defaultValue: true)
         static let viewMode = SettingKey(name: "pageViewMode", defaultValue: PageViewMode.seamless)
         static let sort = SettingKey(name: "noteSort", defaultValue: NoteSort(key: .modified, ascending: false))
+        /// Show in Spotlight: every live note in this device's search index
+        /// (`NoteSpotlight`). On by default; off clears the index.
+        static let spotlight = SettingKey(name: "spotlight", defaultValue: true)
     }
 
     /// Settings › Writing.

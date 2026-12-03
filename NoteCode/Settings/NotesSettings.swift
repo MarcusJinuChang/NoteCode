@@ -5,6 +5,7 @@
 //  Settings › Notes (split out of SettingsView.swift).
 //
 
+import SwiftData
 import SwiftUI
 
 struct NotesSettings: View {
@@ -14,6 +15,8 @@ struct NotesSettings: View {
     @AppStorage(SettingKeys.Notes.opensAfterCreating) private var opensAfterCreating
     @AppStorage(SettingKeys.Notes.viewMode) private var viewMode
     @AppStorage(SettingKeys.Notes.sort) private var sort
+    @AppStorage(SettingKeys.Notes.spotlight) private var spotlight
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         Form {
@@ -42,6 +45,15 @@ struct NotesSettings: View {
                     Text(sort.orderTitles.descending).tag(false)
                     Text(sort.orderTitles.ascending).tag(true)
                 }
+            }
+
+            Section {
+                Toggle("Show in Spotlight", isOn: $spotlight)
+                    .onChange(of: spotlight) {
+                        Task { await NoteSpotlight.reindex(in: modelContext) }
+                    }
+            } footer: {
+                Text("Notes and their code turn up when you search your iPad or iPhone. The index stays on this device.")
             }
 
             Section {
