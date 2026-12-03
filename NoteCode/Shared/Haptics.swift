@@ -20,6 +20,17 @@ enum Haptics {
     static var copyBlock: () -> Void = {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
+
+    /// A firmer tap when a code block's Run is pressed: the block's main
+    /// action, so it feels heavier than copying (docs/plans/ui-upgrade.md U2).
+    static var run: () -> Void = {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    /// A crisp click when a checkbox is ticked or cleared by a tap.
+    static var checkBox: () -> Void = {
+        UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.8)
+    }
 }
 
 #endif

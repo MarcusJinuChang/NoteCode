@@ -87,8 +87,33 @@ final class CodeBlockLanguageButton: UIButton {
         if configuration?.title != label {
             configuration?.title = label
         }
+        // The language's colour as a dot before its name, the splash Home's
+        // chips use too (docs/plans/ui-upgrade.md U2). None for Output or
+        // plain text, which have no colour of their own.
+        let dot: CodeLanguage? = if case .language(let language) = kind { language } else { nil }
+        if dot != shownDot {
+            shownDot = dot
+            configuration?.image = dot.map { Self.dotImage(AccentPalette.uiColor($0.colorHex)) }
+            configuration?.imagePadding = 6
+        }
         accessibilityLabel = "Language, \(label)"
         accessibilityHint = "Changes the code block's language"
+    }
+
+    /// The language whose dot is showing, so a reconfigure that changes
+    /// nothing redraws nothing.
+    private var shownDot: CodeLanguage?
+
+    /// How wide the dot is.
+    static let dotDiameter: CGFloat = 7
+
+    private static func dotImage(_ color: UIColor) -> UIImage {
+        let side = dotDiameter
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            color.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: side, height: side)).fill()
+        }
+        .withRenderingMode(.alwaysOriginal)
     }
 
     /// The menu's items: the languages the app knows, then Output and plain
