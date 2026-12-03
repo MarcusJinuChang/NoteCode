@@ -250,6 +250,37 @@ struct InkSelectionTests {
         #expect(abs(rig.frames()[a.elementID]!.midX - (box.midX + 40)) < 1)
     }
 
+    @Test("A picture drawn ahead is up on the drag's first touch, and the next drag gets one too")
+    func pictureIsUpOnTouch() async throws {
+        let rig = Rig()
+        let a = Self.stroke(from: CGPoint(x: 300, y: 300), to: CGPoint(x: 400, y: 340))
+        let b = Self.stroke(from: CGPoint(x: 100, y: 500), to: CGPoint(x: 200, y: 500))
+        rig.put([a, b])
+        rig.selection.select(.rectangle(CGRect(x: 320, y: 300, width: 30, height: 30)))
+        await rig.selection.pictureReady()
+
+        // No wait: the ink is a picture from the first touch, so it follows
+        // the finger rather than standing still while one is drawn.
+        rig.selection.beginAdjusting()
+        #expect(rig.canvas.isShowingSnapshot)
+        #expect(rig.selection.previewsCheaply)
+        rig.selection.previewMove(by: CGSize(width: 50, height: 0))
+        let frame = try #require(rig.canvas.snapshotFrame)
+        rig.selection.endAdjusting(actionName: "Move")
+        #expect(!rig.canvas.isShowingSnapshot)
+        let moved = rig.frames()
+        #expect(abs(moved[a.elementID]!.midX - (a.renderFrame.midX + 50)) < 1)
+        #expect(moved[b.elementID] == b.renderFrame, "only the selection moves")
+        #expect(abs(frame.midX - (moved[a.elementID]!.midX)) < 1, "the picture was where the ink lands")
+
+        // Drawn again where the drag left it.
+        await rig.selection.pictureReady()
+        rig.selection.beginAdjusting()
+        #expect(rig.canvas.isShowingSnapshot)
+        rig.selection.cancelAdjusting()
+        #expect(rig.frames() == moved)
+    }
+
     @Test("A scale grows the selection about its corner")
     func scales() {
         let rig = Rig()

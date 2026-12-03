@@ -163,7 +163,59 @@ final class InkSelection {
     private func set(_ new: Set<ElementID>) {
         ids = new
         bounds = new.isEmpty ? nil : frame(of: new)
+        preparePicture()
         onChange?()
+    }
+
+    // MARK: The picture, drawn ahead
+
+    /// The selection drawn as a picture as soon as it is chosen, so a drag
+    /// shows the ink moving from its first touch. Drawn when the drag began,
+    /// the ink stood still for the moment drawing took and then jumped to
+    /// the finger, and a quick drag never showed it moving at all (Marcus,
+    /// 3 Dec: moved ink shouldn't blink or stop rendering while it moves).
+    private struct Prepared {
+        var ids: Set<ElementID>
+        var bounds: CGRect
+        var picture: DrawingCanvas.Picture
+    }
+
+    @ObservationIgnored private var prepared: Prepared?
+    @ObservationIgnored private var prepareTask: Task<Void, Never>?
+
+    /// Margin a picture keeps round the selection, for the pen's width.
+    private static let pictureMargin: CGFloat = 24
+
+    private func preparePicture() {
+        prepareTask?.cancel()
+        prepared = nil
+        guard let canvas, let bounds, !ids.isEmpty, base == nil else { return }
+        let ids = ids
+        let markup = canvas.markup
+        prepareTask = Task { @MainActor [weak self, weak canvas] in
+            // A walk of the whole note: off the main thread, as captures are.
+            let selected = await Task.detached(priority: .userInitiated) {
+                InkCommands.only(markup, ids: ids)
+            }.value
+            guard !Task.isCancelled, let canvas, let picture = await canvas.drawPicture(
+                of: selected, over: bounds.insetBy(dx: -Self.pictureMargin, dy: -Self.pictureMargin))
+            else { return }
+            guard let self, !Task.isCancelled, self.ids == ids, self.bounds == bounds, self.base == nil else { return }
+            self.prepared = Prepared(ids: ids, bounds: bounds, picture: picture)
+        }
+    }
+
+    /// The picture drawn ahead, if it still shows the selection as it is.
+    private func readyPicture(for area: CGRect) -> DrawingCanvas.Picture? {
+        guard let prepared, let canvas, prepared.ids == ids, prepared.bounds == area,
+              prepared.picture.scale == canvas.pictureScale
+        else { return nil }
+        return prepared.picture
+    }
+
+    /// Returns once the picture drawn ahead is ready, or given up. For tests.
+    func pictureReady() async {
+        await prepareTask?.value
     }
 
     private func frame(of ids: Set<ElementID>) -> CGRect? {
@@ -180,6 +232,11 @@ final class InkSelection {
     /// Bumped by every begin and end, so a snapshot that finishes drawing
     /// after its drag is over is not used.
     @ObservationIgnored private var adjustment = 0
+
+    /// Whether the drag shows the selection as a picture, which costs a
+    /// layer move per preview: the overlay then previews every touch
+    /// rather than 30 a second.
+    var previewsCheaply: Bool { canvas?.isShowingSnapshot ?? false }
 
     /// Whether a drag or a scale is in progress: the canvas may be showing
     /// the note without the selection, so nothing else should replace its
@@ -205,8 +262,16 @@ final class InkSelection {
         showsBase = true
         previewsWholeMarkup = false
         guard let canvas, let base, let area = originalBounds else { return }
-        let token = adjustment
         let ids = ids
+        // Drawn ahead: up on the first touch, and the drag moves it from
+        // there.
+        if let ready = readyPicture(for: area),
+           canvas.showPicture(ready, remaining: InkCommands.deleted(base, ids: ids)) {
+            prepareTask?.cancel()
+            showsBase = false
+            return
+        }
+        let token = adjustment
         // Until the picture is ready only the box moves. Assigning the whole
         // markup per preview, as this did before the picture was up, had
         // PaperKit redraw the page 30 times a second, and it flashed.
@@ -218,7 +283,7 @@ final class InkSelection {
             }
             guard let canvas else { return }
             let shown = await canvas.showSnapshot(
-                of: selected, over: area.insetBy(dx: -24, dy: -24),
+                of: selected, over: area.insetBy(dx: -Self.pictureMargin, dy: -Self.pictureMargin),
                 isCurrent: isCurrent,
                 remaining: InkCommands.deleted(base, ids: ids))
             // A drag that ended while the picture was drawing has already
@@ -339,6 +404,8 @@ final class InkSelection {
         showsBase = true
         previewsWholeMarkup = false
         adjustment += 1
+        // Ready for the next drag, from where this one left the ink.
+        preparePicture()
     }
 
     // MARK: Commands

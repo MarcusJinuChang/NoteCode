@@ -114,6 +114,7 @@ final class DrawingCanvas: UIView {
         let before = markup
         controller.markup = after
         registerReplacement(from: before, to: after, actionName: actionName)
+        releaseTwoFingerDrags()
     }
 
     private func registerReplacement(from before: PaperMarkup, to after: PaperMarkup, actionName: String) {
@@ -156,6 +157,50 @@ final class DrawingCanvas: UIView {
     /// Where the snapshot is, in note coordinates. For tests.
     var snapshotFrame: CGRect? { picture?.frame }
 
+    /// The selection drawn into a picture, ready to stand in for it. Drawn
+    /// ahead of a drag (`InkSelection` draws one as soon as something is
+    /// selected), so the drag can show it on the first touch rather than
+    /// leave the ink standing still while it draws.
+    struct Picture {
+        let image: CGImage
+        /// Where it goes, in note coordinates.
+        let area: CGRect
+        let scale: CGFloat
+    }
+
+    /// The scale a picture is drawn at now: the screen's, times the page's.
+    var pictureScale: CGFloat { min(traitCollection.displayScale, 4) * max(renderScale, 1) }
+
+    /// Draws `selected` into a picture over `area`, or `nil` when there's
+    /// nothing there or it would be too large to keep.
+    func drawPicture(of selected: PaperMarkup, over area: CGRect) async -> Picture? {
+        let area = area.intersection(selected.bounds)
+        let scale = pictureScale
+        guard !area.isNull, area.width > 0, area.height > 0,
+              area.width * area.height * scale * scale < 16_000_000,
+              let image = await Self.render(selected, over: area, scale: scale)
+        else { return nil }
+        return Picture(image: image, area: area, scale: scale)
+    }
+
+    /// Puts `picture` over the canvas and swaps the canvas to `remaining`
+    /// (the note without the selection), in one step. Returns whether it
+    /// did; the caller keeps previewing the whole markup when not.
+    @discardableResult
+    func showPicture(_ picture: Picture, remaining: @autoclosure () -> PaperMarkup) -> Bool {
+        guard self.picture == nil, let note = superview else { return false }
+        let view = UIImageView(image: UIImage(cgImage: picture.image, scale: picture.scale, orientation: .up))
+        view.frame = picture.area
+        view.isUserInteractionEnabled = false
+        // Over the canvas while PaperKit redraws it without the selection,
+        // which can show the page empty for a moment.
+        let still = holdStill()
+        note.insertSubview(view, aboveSubview: still ?? self)
+        self.picture = view
+        showPreview(remaining())
+        return true
+    }
+
     /// Draws `selected` into a picture over `area` and puts it over the
     /// canvas, and swaps the canvas to `remaining` (the note without the
     /// selection), in one step. Returns whether it did; the caller keeps
@@ -169,23 +214,9 @@ final class DrawingCanvas: UIView {
         of selected: PaperMarkup, over area: CGRect, isCurrent: () -> Bool,
         remaining: @autoclosure () -> PaperMarkup
     ) async -> Bool {
-        let area = area.intersection(selected.bounds)
-        let scale = min(traitCollection.displayScale, 4) * max(renderScale, 1)
-        guard picture == nil, !area.isNull, area.width > 0, area.height > 0,
-              area.width * area.height * scale * scale < 16_000_000,
-              let image = await Self.render(selected, over: area, scale: scale)
-        else { return false }
-        guard picture == nil, isCurrent(), let note = superview else { return false }
-        let view = UIImageView(image: UIImage(cgImage: image, scale: scale, orientation: .up))
-        view.frame = area
-        view.isUserInteractionEnabled = false
-        // Over the canvas while PaperKit redraws it without the selection,
-        // which can show the page empty for a moment.
-        let still = holdStill()
-        note.insertSubview(view, aboveSubview: still ?? self)
-        picture = view
-        showPreview(remaining())
-        return true
+        guard picture == nil, let drawn = await drawPicture(of: selected, over: area) else { return false }
+        guard isCurrent() else { return false }
+        return showPicture(drawn, remaining: remaining())
     }
 
     /// Moves the picture as `transform` (in note coordinates) would move the
@@ -287,6 +318,9 @@ final class DrawingCanvas: UIView {
         allowsPaperKitSelection = false
         controller.selection = []
         controller.view.isUserInteractionEnabled = !suspendsPaperKitInput
+        // PaperKit switches its scroll view's pan back on after a drag of
+        // its own selection.
+        releaseTwoFingerDrags()
     }
 
     /// Lets go of whatever PaperKit has selected.
@@ -424,10 +458,39 @@ final class DrawingCanvas: UIView {
     ///
     /// Found by walking the view tree, since PaperKit doesn't expose the
     /// scroll view; `UIScrollView` and its pan are public API.
+    ///
+    /// Its pinch too, and its indicators (Marcus, 3 Dec: a scroll bar
+    /// showed inside the page, and a drag begun on the page sometimes
+    /// stopped). Zoom is pinned (`renderScale`), so the pinch has nothing
+    /// to zoom, but it still claimed two fingers that landed on the page
+    /// and the note's own pan, on `PageView`, lost them: the scroll stopped
+    /// dead. Nothing of PaperKit's scrolls, bounces or shows a bar; the note
+    /// has one scroller, the text view's pan, and one indicator, at the
+    /// window's edge (`PageScrollIndicator`). PaperKit builds these views
+    /// lazily and turns things back on, so this runs again on every layout
+    /// of the canvas and after anything that hands PaperKit a markup.
     private func releaseTwoFingerDrags() {
         for scrollView in Self.scrollViews(in: controller.view) {
+            Self.quiet(scrollView)
+        }
+    }
+
+    private static func quiet(_ scrollView: UIScrollView) {
+        if scrollView.panGestureRecognizer.allowedTouchTypes != [] {
             scrollView.panGestureRecognizer.allowedTouchTypes = []
         }
+        if let pinch = scrollView.pinchGestureRecognizer, pinch.isEnabled {
+            pinch.isEnabled = false
+        }
+        if scrollView.showsVerticalScrollIndicator { scrollView.showsVerticalScrollIndicator = false }
+        if scrollView.showsHorizontalScrollIndicator { scrollView.showsHorizontalScrollIndicator = false }
+        if scrollView.bounces { scrollView.bounces = false }
+        if scrollView.bouncesZoom { scrollView.bouncesZoom = false }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        releaseTwoFingerDrags()
     }
 
     private static func scrollViews(in view: UIView) -> [UIScrollView] {
@@ -438,6 +501,11 @@ final class DrawingCanvas: UIView {
     /// PaperKit's own scroll views' pans. For tests.
     var paperKitPans: [UIPanGestureRecognizer] {
         Self.scrollViews(in: controller.view).map(\.panGestureRecognizer)
+    }
+
+    /// PaperKit's own scroll views. For tests.
+    var paperKitScrollViews: [UIScrollView] {
+        Self.scrollViews(in: controller.view)
     }
 
     /// PencilKit's canvas view inside PaperKit's, found by class name.

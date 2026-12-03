@@ -74,6 +74,10 @@ extension PageViewTests {
             let page = PageHarness(text: Self.severalPages).page
             #expect(page.showsVerticalScrollIndicator == false)
             #expect(page.textView.showsVerticalScrollIndicator == false)
+            // Sideways too, on both: neither scrolls sideways under its own pan.
+            #expect(page.showsHorizontalScrollIndicator == false)
+            #expect(page.textView.showsHorizontalScrollIndicator == false)
+            #expect(page.textView.pinchGestureRecognizer?.isEnabled != true)
         }
 
         @Test("A sideways fling decays and covers a finite distance")
