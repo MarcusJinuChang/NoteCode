@@ -52,6 +52,31 @@ struct DrawingCanvasTests {
         #expect(pans.allSatisfy { $0.allowedTouchTypes.isEmpty })
     }
 
+    @Test("Nothing of PaperKit's scrolls, pinches or shows a bar inside the page, even after it turns them back on")
+    func noScrollLayerOfItsOwn() throws {
+        let harness = InkHarness()
+        let views = harness.canvas.paperKitScrollViews
+        try #require(!views.isEmpty)
+
+        // As PaperKit leaves them after a drag of its own.
+        for view in views {
+            view.showsVerticalScrollIndicator = true
+            view.showsHorizontalScrollIndicator = true
+            view.bounces = true
+            view.pinchGestureRecognizer?.isEnabled = true
+            view.panGestureRecognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        }
+        harness.canvas.setNeedsLayout()
+        harness.window.layoutIfNeeded()
+
+        for view in views {
+            #expect(!view.showsVerticalScrollIndicator && !view.showsHorizontalScrollIndicator)
+            #expect(!view.bounces)
+            #expect(view.pinchGestureRecognizer?.isEnabled != true, "a pinch here took two fingers from the note's pan")
+            #expect(view.panGestureRecognizer.allowedTouchTypes.isEmpty)
+        }
+    }
+
     @Test("The canvas is transparent")
     func transparent() {
         let harness = InkHarness()

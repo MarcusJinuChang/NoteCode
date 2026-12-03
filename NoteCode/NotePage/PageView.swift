@@ -226,6 +226,17 @@ final class PageView: UIScrollView, UIGestureRecognizerDelegate, PageInkHost, Pa
         // page sheet. The note's indicator is `scrollIndicator`, at the
         // window's edge.
         textView.showsVerticalScrollIndicator = false
+        // Nor a sideways one, on either: this view moves sideways by hand
+        // (`scrollSideways`) and the text view can't scroll that way at
+        // all, so a bar for it is only ever a stray inside the page
+        // (Marcus, 3 Dec). Nor sideways bounce on the text view.
+        showsHorizontalScrollIndicator = false
+        textView.showsHorizontalScrollIndicator = false
+        textView.alwaysBounceHorizontal = false
+        textView.isDirectionalLockEnabled = false
+        // The page zooms by `PageZoom`'s pinch on this view; a text view's
+        // own, should UIKit make one, would only race it for two fingers.
+        textView.pinchGestureRecognizer?.isEnabled = false
         addSubview(pageEdge)
         addSubview(textView)
         adoptTextViewPan()

@@ -147,9 +147,18 @@ nonisolated struct PageLayout: Equatable, Sendable {
 
     /// The page a point in the note belongs to. The boundary is the middle of
     /// the band between two bodies, so ink in a gap goes to the nearer page.
+    ///
+    /// Any point at all, finite or not: ink dragged far off the note, or an
+    /// element whose frame came back null, must not trap converting to `Int`
+    /// (Marcus, 3 Dec: moving a group out of the note crashed the app).
     func pageIndex(atY y: CGFloat) -> Int {
-        max(Int(((y - firstBodyTop + gap / 2) / pitch).rounded(.down)), 0)
+        let index = ((y - firstBodyTop + gap / 2) / pitch).rounded(.down)
+        guard index.isFinite else { return 0 }
+        return Int(min(max(index, 0), Self.maximumPageIndex))
     }
+
+    /// Far past any note anyone writes, and far inside `Int`.
+    static let maximumPageIndex: CGFloat = 100_000
 
     /// How many pages a note has: the pages its text and its ink need, or
     /// `minimum` if that is more. At least one.

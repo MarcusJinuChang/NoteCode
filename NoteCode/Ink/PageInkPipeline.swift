@@ -210,7 +210,7 @@ final class PageInkPipeline {
         state.wholeOnCanvas = []
         state.cutInPlace = []
         state.buried = [:]
-        bottom = frames.values.map(\.maxY).max()
+        bottom = frames.values.map(\.maxY).filter(\.isFinite).max()
         // The page count depends on the ink, and nothing about the text changed.
         host.inkChangedPageCount()
     }
@@ -330,7 +330,7 @@ final class PageInkPipeline {
             state.shown[piece.elementID] = now[piece.elementID]?.renderFrame
             state.cutInPlace.insert(piece.elementID)
         }
-        bottom = state.shown.values.map(\.maxY).max()
+        bottom = state.shown.values.map(\.maxY).filter(\.isFinite).max()
         // A snapshot waiting to be taken in was taken before this.
         if var waiting = newestSnapshot {
             waiting.markup = host.canvas.markup

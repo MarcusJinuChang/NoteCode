@@ -106,7 +106,9 @@ nonisolated enum InkCapture {
             let id = element.elementID
             let frame = element.renderFrame
             frames[id] = frame
-            bottom = max(bottom ?? frame.maxY, frame.maxY)
+            if frame.maxY.isFinite {
+                bottom = max(bottom ?? frame.maxY, frame.maxY)
+            }
             let fingerprint = InkContent.fingerprint(of: element)
             if let fingerprint {
                 contents[id] = fingerprint
@@ -203,15 +205,6 @@ nonisolated enum InkCapture {
             var restored: [PKStroke] = []
 
             if let before = state.shown[id] {
-                var index = 0
-                for storedID in updated.subelements.ids {
-                    if storedID == id {
-                        position = index
-                        break
-                    }
-                    index += 1
-                }
-                _ = remove(id)
                 if isOwn, let family {
                     if whole.contains(id) {
                         // The canvas had it whole, so it's cut again from
@@ -236,6 +229,19 @@ nonisolated enum InkCapture {
                         }
                     }
                 }
+                // Where the stored copy sits, found after its overflow is
+                // out: a piece stored above it (a stroke started on a lower
+                // page) moves it up, and the place found before that could
+                // be past the end, which traps.
+                var index = 0
+                for storedID in updated.subelements.ids {
+                    if storedID == id {
+                        position = index
+                        break
+                    }
+                    index += 1
+                }
+                _ = remove(id)
             }
 
             let pieces = InkPages.pieces(of: element, regions: regions)

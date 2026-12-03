@@ -201,6 +201,12 @@ final class InkSelectionOverlay: UIView {
     static let tapSize: CGFloat = 8
 
     private func throttled(_ preview: () -> Void) {
+        // A picture moves for the cost of a layer: every touch, so the ink
+        // keeps up with the finger. Assigning markup is what needs the cap.
+        if selection.previewsCheaply {
+            preview()
+            return
+        }
         let now = CACurrentMediaTime()
         guard now - lastPreview >= 1.0 / 30 else { return }
         lastPreview = now
