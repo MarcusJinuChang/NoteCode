@@ -64,7 +64,7 @@ func inlineHTML(_ line: String) -> String {
             html += "<\(tag(markup))>"
         case .closing(let markup):
             html += "</\(tag(markup))>"
-        case .escape:
+        case .escape, .alignment:
             html += String(line[node.range])
         }
     }
@@ -381,7 +381,7 @@ struct NestingInlineTests {
                     #expect(open.popLast() == markup, "\(line)")
                     attributes = outside.popLast() ?? .plain
                     #expect(node.attributes == attributes, "\(line)")
-                case .escape:
+                case .escape, .alignment:
                     #expect(node.attributes == attributes, "\(line)")
                 case .text:
                     var expected = attributes

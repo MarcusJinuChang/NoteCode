@@ -132,7 +132,7 @@ nonisolated struct StyledLine: Sendable {
                 depth += 1
             case .closing:
                 depth -= 1
-            case .escape:
+            case .escape, .alignment:
                 break
             case .text:
                 let attributes = node.attributes

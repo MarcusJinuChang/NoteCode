@@ -427,6 +427,11 @@ nonisolated extension MarkdownFormatting {
         /// How many `>`s the line has, 0 for a line that isn't a quote.
         var quoteDepth = 0
         var list: ListStyle?
+        /// How the line lines up (`ParagraphAlignment`), `nil` for the left.
+        var alignment: ParagraphAlignment?
+        /// Whether the line can take an alignment: a paragraph or heading
+        /// with something in it.
+        var canAlign = false
         /// What the caret is in, which decides what the text options row
         /// offers after the size stepper.
         var block = Block.paragraph
@@ -477,6 +482,8 @@ nonisolated extension MarkdownFormatting {
 
         state.headingLevel = block.headingLevel ?? 0
         state.quoteDepth = block.quoteDepth ?? 0
+        state.alignment = block.alignment
+        state.canAlign = isAlignable(block)
         switch block.listMarker {
         case .bullet?:   state.list = .bullet
         case .ordered?:  state.list = .numbered

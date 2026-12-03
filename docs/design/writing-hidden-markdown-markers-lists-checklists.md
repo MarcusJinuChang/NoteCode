@@ -164,6 +164,26 @@ v3 phase 3 (12 Oct, `docs/archive/ui-design-v3-implementation.md`).
   underlined (`DocumentStyler.linkColor`); inline code isn't a link. Only
   http, https and mailto open (`LinkTarget`); no scheme means https. A hold
   shows the address with Open Link and Copy Link (`UIEditMenuInteraction`).
+- **Alignment** (Dec 2026, `ParagraphAlignment.swift`,
+  `MarkdownFormatting+Alignment.swift`). A paragraph or heading ending in
+  `{.center}`, `{.right}` or `{.justify}` (Pandoc's attribute syntax) is set
+  that way; left is no tag. **Why a tag at the end:** an HTML `<p
+  align="center">` needs a closing tag and, in most readers, turns off the
+  Markdown inside it; a tag at the end keeps the line one line and reads as
+  what it means in another app. `InlineParser.parse(_:in:alignable:)` sets
+  the tag aside, with the spaces before it, before reading anything else, so
+  nothing pairs across it, and makes it one marker node
+  (`InlineNode.Kind.alignment`). Being a marker it takes no room
+  (`MarkdownLayout`), the caret stops at the words' end, search masks it
+  (`SpanStyle.maskingTags`) and the title and word count leave it out, all
+  with no code of their own. The styler copies the block's paragraph style
+  and sets its alignment, so a heading keeps its line height. A line that is
+  only a tag stays text (it would vanish), and so does a list item's, a
+  quote's or code's. More › Alignment and ⇧⌘[ ⇧⌘\ ⇧⌘] write it over every
+  touched paragraph and heading (`setAlignment`); picking the ticked one
+  again puts the line back on the left. A centred heading's `#` still shows
+  in the left margin (`HeadingLayoutFragment` draws it from the fragment's
+  origin). Ink stays where it was drawn, as for any edit.
 - **Hide Markdown Markers…** is gone (15 Oct): it converted a note from before
   v3, and no note is kept from before v3 (see "The model").
 - **Not checked** (see the PR's checklist): the Pencil; a real keyboard (⇧Tab,

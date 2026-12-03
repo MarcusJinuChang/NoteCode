@@ -293,6 +293,7 @@ struct MathParserTests {
                     case .opening(let markup): open.append(markup)
                     case .closing(let markup): #expect(open.popLast() == markup, "\(text.debugDescription)")
                     case .escape: #expect(text[node.range] == "\\", "\(text.debugDescription)")
+                    case .alignment: #expect(text[node.range].hasSuffix("}"), "\(text.debugDescription)")
                     case .text: #expect(node.attributes.math == open.contains { if case .math = $0 { true } else { false } }, "\(text.debugDescription)")
                     }
                     #expect(!node.range.isEmpty, "\(text.debugDescription)")

@@ -33,6 +33,25 @@ struct DocumentStylerTests {
         #expect(font(textView, at: 0) == DocumentStyler.proseFont)
     }
 
+    @Test("An alignment tag lines its paragraph or heading up, and nothing else")
+    func alignment() {
+        let source = "# Title {.center}\nwords {.right}\nplain\nlong {.justify}"
+        let textView = styledTextView(source)
+        func alignment(of line: String) -> NSTextAlignment? {
+            let offset = (source as NSString).range(of: line).location
+            return (textView.textStorage.attribute(.paragraphStyle, at: offset, effectiveRange: nil) as? NSParagraphStyle)?.alignment
+        }
+        #expect(alignment(of: "# Title") == .center)
+        #expect(alignment(of: "words") == .right)
+        // Left is no paragraph style of its own, or the natural one.
+        #expect([nil, .natural, .left].contains(alignment(of: "plain")))
+        #expect(alignment(of: "long") == .justified)
+        // The heading keeps its own line height: only the alignment changed.
+        let heading = textView.textStorage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
+        let plainHeading = DocumentStyler.headingAttributes(level: 1)[.paragraphStyle] as? NSParagraphStyle
+        #expect(heading?.minimumLineHeight == plainHeading?.minimumLineHeight ?? NSParagraphStyle.default.minimumLineHeight)
+    }
+
     @Test("Strikethrough strikes the content and leaves the markers alone")
     func strikethroughStrikesContent() {
         let textView = styledTextView("a ~~gone~~ b")

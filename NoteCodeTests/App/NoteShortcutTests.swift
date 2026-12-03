@@ -23,6 +23,7 @@ struct NoteShortcutTests {
         (.heading1, "⌥⌘1"), (.heading2, "⌥⌘2"), (.heading3, "⌥⌘3"), (.body, "⌥⌘0"),
         (.strikethrough, "⇧⌘X"), (.bulletedList, "⇧⌘L"), (.codeBlock, "⇧⌘K"),
         (.inlineFormula, "⇧⌘M"), (.displayFormula, "⌥⌘M"),
+        (.alignLeft, "⇧⌘["), (.alignCenter, "⇧⌘\\"), (.alignRight, "⇧⌘]"),
         (.runBlock, "⌘R"), (.copyBlock, "⇧⌘C"),
         (.toggleMode, "⇧⌘D"),
         (.pen, "P"), (.highlighter, "H"), (.eraser, "E"), (.lasso, "L"),

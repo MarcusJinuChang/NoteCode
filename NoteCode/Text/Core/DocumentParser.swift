@@ -261,7 +261,7 @@ nonisolated enum DocumentParser {
         if let heading = headingInfo(line) {
             let contentRange = heading.contentStart..<end
             return BlockNode(
-                kind: .heading(level: heading.level, inlines: InlineParser.parse(text, in: contentRange)),
+                kind: .heading(level: heading.level, inlines: InlineParser.parse(text, in: contentRange, alignable: true)),
                 range: start..<end,
                 contentRange: contentRange
             )
@@ -269,7 +269,7 @@ nonisolated enum DocumentParser {
 
         let contentRange = start..<end
         return BlockNode(
-            kind: .paragraph(inlines: InlineParser.parse(text, in: contentRange)),
+            kind: .paragraph(inlines: InlineParser.parse(text, in: contentRange, alignable: true)),
             range: contentRange,
             contentRange: contentRange
         )

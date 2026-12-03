@@ -66,8 +66,9 @@ Ranked; effort in brackets.
    (still in `PageDetailView.swift`) was a plain `TextEditor` with no fences or
    ink (L).
 4. **Text alignment** (left, centre, right, justified), which comes in place
-   of the paper styles removed for 1.0 (31 Oct). Alignment moves lines, so
-   it has to meet the ink anchoring in 2 (M).
+   of the paper styles removed for 1.0 (31 Oct): built (Dec 2026) as a
+   `{.center}` tag at a paragraph's or heading's end. Alignment moves words
+   along their line, so it still has to meet the ink anchoring in 2.
 
 Unranked:
 

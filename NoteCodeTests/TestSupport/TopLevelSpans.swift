@@ -68,7 +68,7 @@ struct TopLevelSpan: Equatable {
                 switch node.kind {
                 case .opening: depth += 1
                 case .closing: depth -= 1
-                case .text, .escape: break
+                case .text, .escape, .alignment: break
                 }
                 if depth == 0, let open = pending {
                     read.append(TopLevelSpan(kind: open.kind, range: open.start..<node.range.upperBound, contentRange: open.contentStart..<node.range.lowerBound))
@@ -94,7 +94,7 @@ struct TopLevelSpan: Equatable {
             case .opening(let markup):
                 pending = (Kind(markup), node.range.lowerBound, node.range.upperBound)
                 depth = 1
-            case .closing, .escape:
+            case .closing, .escape, .alignment:
                 break
             }
         }

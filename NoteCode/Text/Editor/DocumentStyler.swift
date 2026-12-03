@@ -278,6 +278,9 @@ extension DocumentStyler {
             case .rule:
                 styleRule(layout, to: styled)
             }
+            if let alignment = layout.block.alignment {
+                align(layout.range, to: alignment, in: styled)
+            }
         }
 
         // Put the colours back. Newly typed characters aren't covered by any of
@@ -435,6 +438,27 @@ extension DocumentStyler {
             let style = styles[continuation] ?? CodeBlockRoom.codeLine(height: height, continuation: continuation)
             styles[continuation] = style
             styled.addAttribute(.paragraphStyle, value: style, range: paragraph)
+        }
+    }
+
+    // MARK: Alignment
+
+    /// Sets `range`'s paragraph style, whatever its kind gave it, to line up
+    /// as its tag says (`ParagraphAlignment`).
+    static func align(_ range: NSRange, to alignment: ParagraphAlignment, in styled: NSMutableAttributedString) {
+        styled.enumerateAttribute(.paragraphStyle, in: range) { value, run, _ in
+            let style = ((value as? NSParagraphStyle) ?? .default).mutableCopy() as! NSMutableParagraphStyle
+            style.alignment = textAlignment(alignment)
+            styled.addAttribute(.paragraphStyle, value: style, range: run)
+        }
+    }
+
+    static func textAlignment(_ alignment: ParagraphAlignment?) -> NSTextAlignment {
+        switch alignment {
+        case nil:      .natural
+        case .center?: .center
+        case .right?:  .right
+        case .justify?: .justified
         }
     }
 
@@ -627,6 +651,14 @@ extension DocumentStyler {
             textView.typingAttributes = attributes
         default:
             textView.typingAttributes = proseAttributes(typography)
+        }
+        // A centred line stays centred as it is typed in, before the restyle.
+        if let alignment = current?.alignment {
+            var attributes = textView.typingAttributes
+            let style = ((attributes[.paragraphStyle] as? NSParagraphStyle) ?? .default).mutableCopy() as! NSMutableParagraphStyle
+            style.alignment = textAlignment(alignment)
+            attributes[.paragraphStyle] = style
+            textView.typingAttributes = attributes
         }
     }
 

@@ -56,9 +56,9 @@ nonisolated struct NoteInfo: Equatable, Sendable {
                 // The content range leaves out a heading's #s and a list
                 // item's marker, and word enumeration skips punctuation, so
                 // inline markers drop out on their own. A colour's tags
-                // hold words (`span`, `style`, `color`, the hex), so those
-                // are left out by hand.
-                var tags = block.inlines.filter(\.kind.isSpanTag).map(\.range)
+                // hold words (`span`, `style`, `color`, the hex), as an
+                // alignment's does (`center`), so those are left out by hand.
+                var tags = block.inlines.filter(\.kind.isTag).map(\.range)
                 // A formula's TeX, dollars to dollars, is no words either.
                 var opened: Range<String.Index>?
                 for node in block.inlines {
