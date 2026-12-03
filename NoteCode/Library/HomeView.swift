@@ -65,7 +65,7 @@ struct HomeView: View {
     /// What the Continue card says about its note: the languages in it, and
     /// whether it has ink. Worked out off the card's first drawing, not in
     /// `body`: ink is read from external storage, and the text is parsed.
-    @State private var continueFacts: [String] = []
+    @State private var continueFacts: [ContinueFact] = []
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
@@ -163,18 +163,31 @@ struct HomeView: View {
                     }
                     .padding(.top, 18)
 
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: isCompact ? 150 : 190), spacing: gridSpacing)], spacing: gridSpacing) {
-                        ForEach(sections.recent) { page in
-                            recentCard(page)
+                    // A shelf of pages, one row that scrolls sideways: the
+                    // notes are paper, at a page's own proportions.
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment: .top, spacing: gridSpacing) {
+                            ForEach(sections.recent) { page in
+                                recentCard(page)
+                            }
                         }
+                        .scrollTargetLayout()
+                        // Room for the paper's shadow, which a scroll view clips.
+                        .padding(.vertical, 14)
+                        .padding(.horizontal, isCompact ? 16 : 40)
                     }
+                    .scrollIndicators(.hidden)
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollClipDisabled()
+                    .padding(.horizontal, isCompact ? -16 : -40)
+                    .padding(.vertical, -14)
                 }
 
-                Text("Folders")
+                Text("Notebooks")
                     .font(.title2.bold())
                     .padding(.top, 18)
                     .accessibilityAddTraits(.isHeader)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: folderColumns), spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: HomeLayout.coverMinimumWidth(isCompact: isCompact)), spacing: gridSpacing)], spacing: gridSpacing) {
                     ForEach(sections.folders) { tile in
                         folderTile(tile)
                     }
@@ -204,43 +217,41 @@ struct HomeView: View {
             .padding(.bottom, 40)
             .frame(maxWidth: .infinity)
         }
-        .background(HomePalette.background.ignoresSafeArea())
+        .background { DeskBackground() }
     }
 
     /// The app's mark beside the title, about the height of the large title.
     private static let markSide: CGFloat = 44
 
-    /// A folder tile's badge, beside its name and count.
-    private static let folderBadgeDiameter: CGFloat = 44
-
+    /// The date as the page's title, the way a notebook's entry starts, with
+    /// the app's mark beside it and a line of the desk's facts under it.
     private var header: some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .center, spacing: 14) {
             NoteCodeMark()
                 .frame(width: Self.markSide, height: Self.markSide)
                 .clipShape(RoundedRectangle(cornerRadius: NoteCodeMark.cornerRadius(side: Self.markSide), style: .continuous))
+                .paperShadow(lift: 0.5)
                 .accessibilityHidden(true)
-            Text("NoteCode")
-                .font(.largeTitle.bold())
-                .tracking(-0.02 * 34)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if !isCompact {
-                Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.body)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                // Re-read each minute: Home can stay open past midnight.
+                TimelineView(.everyMinute) { timeline in
+                    Text(timeline.date, format: .dateTime.weekday(.wide).day().month(.wide))
+                        .font(isCompact ? .title2.bold() : .largeTitle.bold())
+                        .tracking(isCompact ? -0.3 : -0.7)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(HomeDeskFacts.line(noteDates: pages.map(\.modifiedAt), folderCount: folders.count, now: timeline.date))
+                        .font(Design.meta(.footnote))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
+            Spacer(minLength: 0)
         }
     }
 
     private var gridSpacing: CGFloat { isCompact ? 12 : 24 }
-
-    /// Across, as many as keep a folder's name readable at Home's width.
-    private var folderColumns: Int {
-        HomeLayout.folderColumns(
-            contentWidth: min(homeSize.width, 1232) - (isCompact ? 32 : 80),
-            isCompact: isCompact
-        )
-    }
 
     // MARK: Cards
 
@@ -258,9 +269,9 @@ struct HomeView: View {
             open(page)
         } label: {
             HStack(spacing: isCompact ? 14 : 28) {
-                NoteThumbnailView(page: page)
+                PaperStack(page: page, sheetsBehind: min(max((place?.of ?? 1) - 1, 0), 2))
                     .frame(width: isCompact ? 68 : 136, height: isCompact ? 88 : 176)
-                    .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+                    .padding(.vertical, isCompact ? 0 : 4)
 
                 VStack(alignment: .leading, spacing: isCompact ? 4 : 10) {
                     Text(page.displayTitle)
@@ -287,7 +298,7 @@ struct HomeView: View {
                             }
                         }
                     }
-                    .font(.subheadline)
+                    .font(Design.meta(.footnote))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
 
@@ -303,14 +314,7 @@ struct HomeView: View {
                     if !isCompact, !continueFacts.isEmpty {
                         HStack(spacing: 8) {
                             ForEach(continueFacts, id: \.self) { fact in
-                                Text(fact)
-                                    .font(.footnote.weight(.semibold))
-                                    .padding(.horizontal, 10)
-                                    .frame(minHeight: 26)
-                                    .background(
-                                        HomePalette.background,
-                                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    )
+                                LanguageChip(title: fact.title, color: fact.color)
                             }
                         }
                     }
@@ -333,11 +337,11 @@ struct HomeView: View {
                 // The shadow is the card shape's own, not the text's.
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(HomePalette.card)
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.06), radius: 12, y: 8)
+                    .paperShadow()
             }
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableCard)
 #if os(iOS)
         .hoverEffect(.highlight)
 #endif
@@ -365,23 +369,25 @@ struct HomeView: View {
         return parts.joined(separator: ", ")
     }
 
-    /// The languages a note has code in, and "Ink" if it has any.
-    private static func facts(of page: Page, hasInk: Bool) -> [String] {
-        var facts = NoteInfo(content: page.content).code.compactMap { $0.language?.displayName }
+    /// The languages a note has code in, each once, and "Ink" if it has any.
+    private static func facts(of page: Page, hasInk: Bool) -> [ContinueFact] {
+        var facts = ContinueFact.languages(NoteInfo(content: page.content).code.compactMap(\.language))
         if hasInk {
-            facts.append("Ink")
+            facts.append(.ink)
         }
         return facts
     }
 
+    /// A page on the shelf: the note's first page at a page's proportions,
+    /// lying on the desk, with its title and when it was edited under it.
     private func recentCard(_ page: Page) -> some View {
         Button {
             open(page)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                NoteThumbnailView(page: page, fit: .top)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 128)
+                NoteThumbnailView(page: page)
+                    .aspectRatio(PageLayout.paperInches.width / PageLayout.paperInches.height, contentMode: .fit)
+                    .paperShadow()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(page.displayTitle)
                         .font(.subheadline.weight(.semibold))
@@ -390,20 +396,18 @@ struct HomeView: View {
                     // is as fine as the card needs.
                     TimelineView(.everyMinute) { timeline in
                         Text(subtitle(of: page, now: timeline.date))
-                            .font(.footnote)
+                            .font(Design.meta(.caption))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                 }
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(HomePalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .frame(width: isCompact ? 118 : 158, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableCard)
 #if os(iOS)
-        .hoverEffect(.highlight)
+        .hoverEffect(.lift)
 #endif
         .trackingFrame(of: page, in: $cardFrames)
         .accessibilityElement(children: .combine)
@@ -416,34 +420,22 @@ struct HomeView: View {
             .joined(separator: " · ")
     }
 
+    /// A folder as a notebook cover.
     private func folderTile(_ tile: HomeSections.FolderTile) -> some View {
         Button {
             onShowFolder(tile.folder)
         } label: {
-            HStack(spacing: 14) {
-                FolderBadge(folder: tile.folder, diameter: Self.folderBadgeDiameter)
-                VStack(alignment: .leading, spacing: 2) {
-                    // Two lines before it is cut: "Data Structures" in a quarter
-                    // of an iPad mini's Home lost its end.
-                    Text(tile.folder.name)
-                        .font(.headline)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    Text("^[\(tile.noteCount) note](inflect: true)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, isCompact ? 14 : 18)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .background(HomePalette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            NotebookCover(
+                color: tile.folder.color,
+                symbol: tile.folder.symbol,
+                name: tile.folder.name,
+                noteCount: tile.noteCount
+            )
+            .contentShape(NotebookCover.shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableCard)
 #if os(iOS)
-        .hoverEffect(.highlight)
+        .hoverEffect(.lift)
 #endif
         .accessibilityElement(children: .combine)
         .accessibilityHint("Shows the folder in the note list")
@@ -453,18 +445,9 @@ struct HomeView: View {
         Button {
             editingFolder = .new(moving: nil)
         } label: {
-            Label("New Folder", systemImage: "plus")
-                .font(.headline)
-                .foregroundStyle(Color(hex: FolderColor.orange.symbol(isDark: colorScheme == .dark)))
-                .frame(maxWidth: .infinity, minHeight: 84)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                        .foregroundStyle(HomePalette.separator)
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            BlankNotebookCover()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressableCard)
 #if os(iOS)
         .hoverEffect(.highlight)
 #endif

@@ -155,9 +155,18 @@ v3 phase 2 (12 Oct, `docs/archive/ui-design-v3-implementation.md`).
     saturated colours shift a little against what a real dark render gives.
     A real one would pin `PrintedNote` and the ink to the dark values and
     key the cache by appearance; not done for a 30 by 39 picture.
-  - **Folder tiles** go across by width (`HomeLayout.folderColumns`: 200pt
-    at least a tile, 2 to 4 columns), and a name may take two lines. Four
-    across in a 810pt Home beside the list on an iPad mini gave 170pt a tile.
+  - **Folders are notebook covers** (3 Dec 2026, docs/plans/ui-upgrade.md
+    U1): an adaptive grid at least `HomeLayout.coverMinimumWidth` wide (150pt,
+    140 on a phone, so two across there), the name on up to three lines. The
+    cover is the swatch, or a deeper shade where white lettering would be under
+    4.5:1 (orange, green); yellow takes dark lettering (`HomeDeskTests`).
+    Until then they were tiles going 2 to 4 across by width.
+  - **The desk** (U1): Home, the list and the page's surround are the warm
+    `Design.desk` with a 24pt dot grid; the date is Home's title, with a line
+    of facts under it (notes, folders, edited this week); Continue's thumbnail
+    is a paper stack with a sheet behind for each further page, up to two, and
+    its languages are coloured chips; Recent is one shelf of pages at Letter
+    proportions that scrolls sideways and snaps to a page.
   - **The ad is a strip below the page** (shipping.md › Ads).
 - **Debug launch:** `-debug-first-launch` and `-debug-home` (see the table).
 - **Not checked:** the Pencil; Reduce Motion's fade; the title screen in dark;

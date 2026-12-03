@@ -230,22 +230,13 @@ struct HomeSectionsTests {
         #expect(!HomeLayout.isCompact(compactSizeClass: false, width: 0), "not measured yet: the size class decides")
     }
 
-    @Test("Folder tiles go across only as many as keep a name readable")
-    func folderColumns() {
-        // An iPad mini landscape beside the list: about 810 less 80 of margin.
-        // Four across was 170pt a tile and "Data Structures" lost its end.
-        #expect(HomeLayout.folderColumns(contentWidth: 730, isCompact: false) == 3)
-        #expect(HomeLayout.folderColumns(contentWidth: 1100, isCompact: false) == 4)
-        #expect(HomeLayout.folderColumns(contentWidth: 1152, isCompact: false) == 4, "capped at four")
-        #expect(HomeLayout.folderColumns(contentWidth: 620, isCompact: false) == 2)
-        #expect(HomeLayout.folderColumns(contentWidth: 300, isCompact: false) == 2, "never fewer than two")
-        #expect(HomeLayout.folderColumns(contentWidth: 700, isCompact: true) == 2, "a phone layout is two across")
-        #expect(HomeLayout.folderColumns(contentWidth: 0, isCompact: false) == 4, "not measured yet")
-        for width in stride(from: 300 as CGFloat, through: 1152, by: 4) {
-            let across = HomeLayout.folderColumns(contentWidth: width, isCompact: false)
-            let tile = (width - HomeLayout.folderTileSpacing * CGFloat(across - 1)) / CGFloat(across)
-            if across > 2 { #expect(tile >= HomeLayout.folderTileMinimumWidth, "\(width)pt across \(across)") }
-        }
+    @Test("A phone gets two notebook covers across, not three")
+    func coversAcross() {
+        // A 390pt phone's Home, less its 16pt margins, with a 12pt gap.
+        let width: CGFloat = 358
+        let minimum = HomeLayout.coverMinimumWidth(isCompact: true)
+        let across = Int((width + 12) / (minimum + 12))
+        #expect(across == 2)
     }
 
     @Test("\"Edited\" is worked out against the clock it is given, so it can be kept true")

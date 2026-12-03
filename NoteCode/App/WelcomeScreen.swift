@@ -168,25 +168,14 @@ struct WelcomeScreen: View {
     }
 }
 
-/// The colours Home and the title screen share. System colours, so each is its
-/// own in light and dark: a light grey with white cards, and black with dark
-/// grey ones.
+/// The colours Home, the note list and the title screen share: the redesign's
+/// desk and cards (`Design`), each its own in light and dark.
 enum HomePalette {
-    static var background: Color {
-#if canImport(UIKit)
-        Color(uiColor: .systemGroupedBackground)
-#else
-        Color(nsColor: .windowBackgroundColor)
-#endif
-    }
+    /// The desk (`Design.desk`): a warm grey in light, a warm near-black in dark.
+    static var background: Color { Design.desk }
 
-    static var card: Color {
-#if canImport(UIKit)
-        Color(uiColor: .secondarySystemGroupedBackground)
-#else
-        Color(nsColor: .controlBackgroundColor)
-#endif
-    }
+    /// A card on the desk (`Design.card`).
+    static var card: Color { Design.card }
 
     static var separator: Color {
 #if canImport(UIKit)
@@ -196,39 +185,14 @@ enum HomePalette {
 #endif
     }
 
-    /// The dots of the title screen's backdrop.
-    static var dot: Color {
-#if canImport(UIKit)
-        Color(uiColor: .systemGray4)
-#else
-        Color(nsColor: .separatorColor)
-#endif
-    }
+    /// The dots of the desk's grid (`Design.deskDot`).
+    static var dot: Color { Design.deskDot }
 }
 
-/// The surround with a dot grid on it: the title screen's and the empty Home's
-/// backdrop, the way a notebook's page looks. 24pt apart, 1.2pt in radius.
+/// The desk with its dot grid: the title screen's and the empty Home's
+/// backdrop (`DeskBackground`).
 struct DottedSurround: View {
     var body: some View {
-        Canvas { context, size in
-            let spacing: CGFloat = 24
-            let radius: CGFloat = 1.2
-            let color = HomePalette.dot
-            var y = spacing / 2
-            while y < size.height {
-                var x = spacing / 2
-                while x < size.width {
-                    context.fill(
-                        Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)),
-                        with: .color(color)
-                    )
-                    x += spacing
-                }
-                y += spacing
-            }
-        }
-        .background(HomePalette.background)
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        DeskBackground()
     }
 }

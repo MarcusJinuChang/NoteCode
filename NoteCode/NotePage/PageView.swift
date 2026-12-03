@@ -47,9 +47,10 @@ final class PageView: UIScrollView, UIGestureRecognizerDelegate, PageInkHost, Pa
     let covers = PageCoverView()
 
     /// What the page is painted, and what shows beside it. Dynamic colours:
-    /// white on #F2F2F7 in light, black on #1C1C1E in dark.
+    /// white paper on the warm desk in light, black on the warm near-black in
+    /// dark (`Design.desk`, December 2026).
     static let pageColor = UIColor.systemBackground
-    static let surroundColor = UIColor.secondarySystemBackground
+    static let surroundColor = Design.deskUIColor
 
     /// The note's scroll indicator, at this view's edge.
     private lazy var scrollIndicator = PageScrollIndicator(host: self)
