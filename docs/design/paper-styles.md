@@ -1,5 +1,16 @@
 # Paper styles
 
+**Back on 3 Dec 2026** for the redesign (`docs/plans/ui-upgrade.md` U3), on
+`Page.paperStyle`, which iCloud sync on model version 1 now keeps for good, so
+there is no schema change. Built so far: `PaperSetup` (the stored string,
+spacing, strength, tones and the pattern's path, as below), one shape layer
+per page body in `PageDecorationView`, `PageConfiguration.paper`, and ••• ›
+Paper. **Not yet:** the PDF and thumbnails (they still print blank paper),
+Settings › Notes › New Notes › Paper, Duplicate carrying the setup, and the
+pixel checks at each zoom. Everything below "What it is" describes the design
+this follows; the history paragraph is about the version removed on 31 Oct.
+
+
 **Removed on 31 Oct 2026, for the full release (Marcus: "Remove paper styles
 (dots, grid, etc.) for the full release; there should be a text alignment
 system but it can be implemented later").** Every note shows plain paper. The

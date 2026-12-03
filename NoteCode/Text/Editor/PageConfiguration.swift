@@ -61,6 +61,9 @@ struct PageConfiguration {
     /// the page badge.
     var onScrolled: ((NoteMemory.Place) -> Void)? = nil
 
+    /// The note's paper (`Page.paperStyle`), drawn behind its text.
+    var paper = PaperSetup.blank
+
     /// Hands the configuration to a page just made, in the order
     /// `makeUIView` has always set it: layout, page count and growth,
     /// clearances and area, then the ink, then the search or the place to
@@ -92,6 +95,7 @@ struct PageConfiguration {
         }
         page.onReadingPlaceChanged = onReadingPlaceChanged
         page.onScrolled = onScrolled
+        page.decorations.paper = paper
     }
 
     /// Hands the configuration to the page on each SwiftUI update, in the
@@ -107,6 +111,7 @@ struct PageConfiguration {
         page.restingClearance = restingClearance
         page.onReadingPlaceChanged = onReadingPlaceChanged
         page.onScrolled = onScrolled
+        page.decorations.paper = paper
         // Before SwiftUI lays the new area out, so the page can follow the
         // hotbar from where it is now. Not the transaction's animation: the
         // dock is stored in `@AppStorage`, and its change arrives here

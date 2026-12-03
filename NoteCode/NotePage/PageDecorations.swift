@@ -24,6 +24,22 @@ final class PageDecorationView: UIView {
     private var layout: PageLayout?
     private var pageCount = 0
 
+    /// The note's paper, drawn behind the text on each page body
+    /// (docs/design/paper-styles.md). Drawing only: it lays nothing out.
+    var paper = PaperSetup.blank {
+        didSet {
+            guard paper != oldValue else { return }
+            layOutPaper()
+        }
+    }
+
+    /// One shape layer per page body, inside a host kept above the sheets.
+    private let paperHost = CALayer()
+    private var paperLayers: [CAShapeLayer] = []
+
+    /// Each paper layer's frame in note coordinates, for tests.
+    var paperFrames: [CGRect] { paperLayers.map(\.frame) }
+
     /// Sheet frames in note coordinates, for tests.
     var sheetFrames: [CGRect] { sheets.map(\.frame) }
 
@@ -35,6 +51,7 @@ final class PageDecorationView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        layer.addSublayer(paperHost)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: PageDecorationView, _) in
             view.resolveColors()
         }
@@ -80,13 +97,57 @@ final class PageDecorationView: UIView {
             Self.place(line, atY: layout.breakLineY(afterPage: index), width: frame.width)
         }
 
+        layOutPaper()
         resolveColors()
+    }
+
+    // MARK: Paper
+
+    /// Puts a layer on each page's body, all sharing one path, and keeps the
+    /// host above the sheets, which a mode switch adds after it.
+    private func layOutPaper() {
+        paperHost.frame = bounds
+        layer.addSublayer(paperHost)
+        let count = paper.style == .blank ? 0 : (layout == nil ? 0 : pageCount)
+        while paperLayers.count < count {
+            let paperLayer = CAShapeLayer()
+            paperLayer.fillColor = nil
+            paperLayer.lineCap = .round
+            paperHost.addSublayer(paperLayer)
+            paperLayers.append(paperLayer)
+        }
+        while paperLayers.count > count {
+            paperLayers.removeLast().removeFromSuperlayer()
+        }
+        guard let layout, count > 0 else { return }
+        let size = CGSize(width: layout.pageSize.width, height: layout.bodyHeight)
+        let path = paper.path(in: size)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (index, paperLayer) in paperLayers.enumerated() {
+            paperLayer.frame = CGRect(origin: CGPoint(x: 0, y: layout.bodyTop(ofPage: index)), size: size)
+            paperLayer.path = path
+            paperLayer.lineWidth = paper.lineWidth
+            paperLayer.lineDashPattern = paper.dashPattern.map { $0.map { NSNumber(value: Double($0)) } }
+        }
+        CATransaction.commit()
+        resolvePaperColor()
+    }
+
+    private func resolvePaperColor() {
+        let isDark = traitCollection.userInterfaceStyle == .dark
+        let rgb = PaperSetup.baseRGB(isDark: isDark)
+        let color = UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: paper.alpha(isDark: isDark)).cgColor
+        for paperLayer in paperLayers {
+            paperLayer.strokeColor = color
+        }
     }
 
     /// CALayer colours are plain CGColors and don't follow dark mode on their
     /// own, so they're re-resolved whenever the appearance changes.
     private func resolveColors() {
         Self.resolveColors(sheets: sheets, lines: breaks, for: traitCollection)
+        resolvePaperColor()
     }
 
     // MARK: Pieces, shared with the covers
