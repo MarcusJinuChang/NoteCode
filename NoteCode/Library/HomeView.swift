@@ -67,6 +67,10 @@ struct HomeView: View {
     /// `body`: ink is read from external storage, and the text is parsed.
     @State private var continueFacts: [ContinueFact] = []
 
+    /// The This week panel's bars and languages (`loadWeek`).
+    @State private var weekDays: [HomeWeek.Day] = []
+    @State private var weekLanguages: [HomeWeek.LanguageCount] = []
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appExtensions) private var extensions
@@ -143,81 +147,182 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
 
+                // What you were doing, and what you did this week: side by
+                // side on an iPad, one above the other on a phone.
                 if let page = sections.continuing {
-                    Text("Continue")
-                        .font(.title2.bold())
-                        .padding(.top, 18)
-                        .accessibilityAddTraits(.isHeader)
-                    continueCard(page)
+                    if isCompact {
+                        continueCard(page)
+                        weekPanel
+                            .frame(height: 172)
+                    } else {
+                        HStack(alignment: .top, spacing: gridSpacing) {
+                            continueCard(page)
+                                .frame(maxHeight: .infinity)
+                            weekPanel
+                                .frame(width: weekPanelWidth)
+                                .frame(maxHeight: .infinity)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 if !sections.recent.isEmpty {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Recent")
-                            .font(.title2.bold())
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        Button("Show All", action: onShowList)
+                    sectionHeading("Recent") {
+                        Button("All Notes", action: onShowList)
                             .font(.body)
                             .accessibilityIdentifier("homeShowAll")
                     }
-                    .padding(.top, 18)
 
-                    // A shelf of pages, one row that scrolls sideways: the
-                    // notes are paper, at a page's own proportions.
-                    ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: gridSpacing) {
-                            ForEach(sections.recent) { page in
-                                recentCard(page)
-                            }
+                    // Two rows of pages, as many across as fit, so a dozen
+                    // notes can be scanned without swiping.
+                    let columns = HomeLayout.recentColumns(width: contentWidth, spacing: gridSpacing, isCompact: isCompact)
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: gridSpacing, alignment: .top), count: columns),
+                        alignment: .leading,
+                        spacing: gridSpacing
+                    ) {
+                        ForEach(sections.recent.prefix(columns * 2)) { page in
+                            recentCard(page)
                         }
-                        .scrollTargetLayout()
-                        // Room for the paper's shadow, which a scroll view clips.
-                        .padding(.vertical, 14)
-                        .padding(.horizontal, isCompact ? 16 : 40)
                     }
-                    .scrollIndicators(.hidden)
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollClipDisabled()
-                    .padding(.horizontal, isCompact ? -16 : -40)
-                    .padding(.vertical, -14)
                 }
 
-                Text("Notebooks")
-                    .font(.title2.bold())
-                    .padding(.top, 18)
-                    .accessibilityAddTraits(.isHeader)
+                sectionHeading("Notebooks") { EmptyView() }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: HomeLayout.coverMinimumWidth(isCompact: isCompact)), spacing: gridSpacing)], spacing: gridSpacing) {
                     ForEach(sections.folders) { tile in
                         folderTile(tile)
                     }
                     newFolderTile
                 }
-
-                // Side by side on an iPad; on a phone they don't fit across.
-                (isCompact ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))) {
-                    Button(action: onNewNote) {
-                        Label("New Note", systemImage: "plus")
-                            .font(.headline)
-                            .padding(.horizontal, 22)
-                            .frame(minHeight: 48)
-                            .accentFill(in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("homeNewNote")
-
-                    fromTemplate
-                    importButton
-                }
-                .padding(.top, 26)
             }
-            .frame(maxWidth: 1232, alignment: .leading)
-            .padding(.horizontal, isCompact ? 16 : 40)
+            .frame(maxWidth: Self.maximumWidth, alignment: .leading)
+            .padding(.horizontal, sideMargin)
             .padding(.top, 12)
             .padding(.bottom, 40)
             .frame(maxWidth: .infinity)
         }
         .background { DeskBackground() }
+        .task(id: weekKey) { await loadWeek() }
+    }
+
+    /// The widest Home's column grows; past it, the desk shows either side.
+    private static let maximumWidth: CGFloat = 1232
+
+    private var sideMargin: CGFloat { isCompact ? 16 : 40 }
+
+    /// The width inside Home's margins.
+    private var contentWidth: CGFloat {
+        min(homeSize.width - 2 * sideMargin, Self.maximumWidth)
+    }
+
+    /// This week's share of the first row: a third of a wide Home, a little
+    /// more of a narrow one, so its seven bars keep their room.
+    private var weekPanelWidth: CGFloat {
+        max(260, (contentWidth - gridSpacing) / 3)
+    }
+
+    /// A section's title, with what acts on the section at its far end.
+    private func sectionHeading<Trailing: View>(_ title: LocalizedStringKey, @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            trailing()
+        }
+        .padding(.top, 20)
+    }
+
+    // MARK: This week
+
+    /// The notes' edit dates, which the panel is worked out from again when
+    /// any changes.
+    private var weekKey: [Date] {
+        pages.prefix(200).map(\.modifiedAt)
+    }
+
+    private var weekPanel: some View {
+        HomeWeekPanel(days: weekDays, languages: weekLanguages)
+    }
+
+    /// The days at once, from the dates; the languages once this week's notes
+    /// have been parsed, off the main actor.
+    private func loadWeek() async {
+        let now = Date.now
+        weekDays = HomeWeek.days(noteDates: pages.map(\.modifiedAt), now: now)
+        guard let weekAgo = Calendar.current.date(byAdding: .day, value: -7, to: now) else { return }
+        let texts = pages.filter { $0.modifiedAt > weekAgo }.prefix(40).map(\.content)
+        let languages = await Task.detached(priority: .utility) {
+            HomeWeek.languages(in: texts.map { NoteInfo(content: $0) })
+        }.value
+        guard !Task.isCancelled else { return }
+        weekLanguages = languages
+    }
+
+    // MARK: Header
+
+    /// New, From Template and Import, at the header's far end: compact
+    /// buttons on an iPad, one ＋ menu on a phone.
+    @ViewBuilder
+    private var headerActions: some View {
+        if isCompact {
+            Menu {
+                Button("New Note", systemImage: "square.and.pencil", action: onNewNote)
+                templateItems
+                Button("Import…", systemImage: "square.and.arrow.down", action: onImport)
+                    .accessibilityIdentifier("homeImport")
+            } label: {
+                Image(systemName: "plus")
+                    .font(.headline)
+                    .frame(width: TapTarget.minimum, height: TapTarget.minimum)
+                    .accentFill(in: Circle())
+            } primaryAction: {
+                onNewNote()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("New Note")
+            .accessibilityIdentifier("homeNewNote")
+        } else {
+            HStack(spacing: 10) {
+                Button(action: onImport) {
+                    Label("Import", systemImage: "square.and.arrow.down")
+                        .modifier(HeaderButtonFace())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("homeImport")
+
+                Menu {
+                    templateItems
+                } label: {
+                    Label("From Template", systemImage: "doc.badge.plus")
+                        .modifier(HeaderButtonFace())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("homeFromTemplate")
+
+                Button(action: onNewNote) {
+                    Label("New Note", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: TapTarget.minimum)
+                        .accentFill(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("homeNewNote")
+            }
+            .labelStyle(.titleAndIcon)
+        }
+    }
+
+    @ViewBuilder
+    private var templateItems: some View {
+        ForEach(NoteTemplate.allCases) { template in
+            Button {
+                onNewNoteFromTemplate(template)
+            } label: {
+                Label(template.title, systemImage: template.systemImage)
+            }
+        }
     }
 
     /// The app's mark beside the title, about the height of the large title.
@@ -247,7 +352,8 @@ struct HomeView: View {
                         .lineLimit(1)
                 }
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 12)
+            headerActions
         }
     }
 
@@ -278,6 +384,9 @@ struct HomeView: View {
                         .font(isCompact ? .headline : .system(size: 26, weight: .bold))
                         .lineLimit(2)
                     HStack(spacing: 8) {
+                        Text("Continue")
+                            .foregroundStyle(.tint)
+                        Text("·")
                         if let folder = page.folder {
                             Circle()
                                 .fill(Color(hex: folder.color.base))
@@ -321,18 +430,12 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if !isCompact {
-                    Text("Open")
-                        .font(.headline)
-                        .padding(.horizontal, 22)
-                        .frame(minHeight: TapTarget.minimum)
-                        .accentFill(in: Capsule())
-                }
             }
             .padding(.leading, isCompact ? 14 : 22)
             .padding(.trailing, isCompact ? 14 : 28)
             .padding(.vertical, isCompact ? 14 : 22)
-            .frame(maxWidth: .infinity, minHeight: isCompact ? 0 : 220)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(minHeight: isCompact ? 0 : 220)
             .background {
                 // The shadow is the card shape's own, not the text's.
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -402,7 +505,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .frame(width: isCompact ? 118 : 158, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressableCard)
@@ -556,5 +659,23 @@ private extension View {
     func trackingFrame(of page: Page, in frames: Binding<[PersistentIdentifier: CGRect]>) -> some View {
         let id = page.persistentModelID
         return onGeometryChange(for: CGRect.self) { $0.frame(in: .named("home")) } action: { frames.wrappedValue[id] = $0 }
+    }
+}
+
+/// A secondary button in Home's header: a card-coloured rounded rectangle
+/// with a hairline edge, beside the accent New Note.
+private struct HeaderButtonFace: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 14)
+            .frame(minHeight: TapTarget.minimum)
+            .background(HomePalette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(HomePalette.separator, lineWidth: 0.5)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

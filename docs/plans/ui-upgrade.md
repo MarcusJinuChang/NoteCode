@@ -53,7 +53,7 @@ each language's colour (`CodeLanguage.colorHex`).
 | Phase | Steps | Repo |
 |---|---|---|
 | 1 | Tokens; the desk behind Home, the list and the page; Home as a desk (date title, facts line, Continue as a paper stack with language chips, Recent as a shelf of pages, folders as notebook covers); the code block header; haptics and springs on check, mode, tool and copy; paper styles return | public |
-| 2 | The hotbar as a floating island (colour-true pen nibs, sliding selection, an order the reader sets); the bar material (Marcus's call: glass on floating bars, or opaque with depth); the sidebar's rows; text alignment with the ink-anchoring probe | public |
+| 2 | Home as a dashboard and the sidebar as navigation, with a notebook as a page of its own (Marcus, 3 Dec: rework Home and the sidebar heavily, keep the hotbar's design; glass on floating bars only); text alignment with the ink-anchoring probe | public |
 | 3 | Curated themes (Paper, Graphite, Midnight, Ember) with syntax palettes; the live title screen; the iCloud sync surface (pill, first sync, conflict toast); a layered iOS 27 icon | public, sync in App Store |
 | 4 | Canvas notes (infinite canvas as a second kind of note); the object system's selection UI | public |
 | 5 | A Continue widget, Spotlight and App Intents; the Mac editor on the same tokens | public |
@@ -65,6 +65,7 @@ each language's colour (`CodeLanguage.colorHex`).
 | U1 | Tokens, the desk, Home as a desk | Home seen in light and dark on an iPad and a phone simulator | |
 | U2 | Code block header, haptics and springs | A block's header and Run seen; check, mode, tool and copy feel distinct on a device | |
 | U3 | Paper styles return (vector, per the old design note) | Dots, grid and lined seen in all three view modes at three zooms, with no drift | |
+| U5 | Home as a dashboard: actions in the header, Continue beside This Week, Recent as a two-row grid | Home in light and dark on a 13-inch and an 11-inch iPad and a phone; the week's bars against the notes' dates | |
 
 ## Docs this changes
 

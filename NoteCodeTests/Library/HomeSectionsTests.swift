@@ -74,16 +74,28 @@ struct HomeSectionsTests {
 
     // MARK: Recent
 
-    @Test("Recent is eight notes, newest first, without the Continue note")
+    @Test("Recent is twelve notes at most, newest first, without the Continue note")
     func recent() throws {
-        let pages = try (0..<12).map { try note("Note \($0)", minutesAgo: Double($0) * 10) }
+        let pages = try (0..<16).map { try note("Note \($0)", minutesAgo: Double($0) * 10) }
         // Opened last is the oldest, so it comes out of the order.
-        let sections = HomeSections(pages: pages.shuffled(), folders: [], lastOpened: key(of: pages[11]))
+        let sections = HomeSections(pages: pages.shuffled(), folders: [], lastOpened: key(of: pages[15]))
 
-        #expect(sections.continuing === pages[11])
+        #expect(sections.continuing === pages[15])
         #expect(sections.recent.count == HomeSections.recentLimit)
-        #expect(titles(sections.recent) == (0..<8).map { "Note \($0)" })
+        #expect(titles(sections.recent) == (0..<12).map { "Note \($0)" })
         #expect(!sections.recent.contains { $0 === sections.continuing })
+    }
+
+    @Test("Recent's grid fits as many pages across as its width allows, two at least")
+    func recentColumns() {
+        // 132pt pages with 24pt between: 13-inch iPad landscape's column,
+        // an 11-inch's, and a narrow one.
+        #expect(HomeLayout.recentColumns(width: 1152, spacing: 24, isCompact: false) == 7)
+        #expect(HomeLayout.recentColumns(width: 800, spacing: 24, isCompact: false) == 5)
+        #expect(HomeLayout.recentColumns(width: 200, spacing: 24, isCompact: false) == 2)
+        // A phone: 104pt pages, 12pt apart, in 358pt.
+        #expect(HomeLayout.recentColumns(width: 358, spacing: 12, isCompact: true) == 3)
+        #expect(HomeLayout.recentColumns(width: 0, spacing: 12, isCompact: true) == 2)
     }
 
     @Test("A note in Recently Deleted is in none of Home's sections")

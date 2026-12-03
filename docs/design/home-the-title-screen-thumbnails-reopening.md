@@ -167,6 +167,19 @@ v3 phase 2 (12 Oct, `docs/archive/ui-design-v3-implementation.md`).
     is a paper stack with a sheet behind for each further page, up to two, and
     its languages are coloured chips; Recent is one shelf of pages at Letter
     proportions that scrolls sideways and snaps to a page.
+  - **Home as a dashboard** (3 Dec 2026, U5; Marcus asked for Home and the
+    sidebar to be reworked heavily, and the hotbar left alone). New Note,
+    From Template and Import moved from three large capsules at the foot into
+    the header, beside the date (one ＋ menu on a phone, whose tap is New
+    Note). Continue shares the first row with a **This Week** panel, a third
+    of the width (at least 260pt): a bar for each of the last seven days
+    counting the notes last edited that day, today's in the accent, and the
+    three languages with the most blocks in notes edited this week
+    (`HomeWeek`, pure; the notes are parsed off the main actor, 40 at most).
+    The "Open" pill went: the card is the button. Recent replaced the shelf
+    with a grid two rows deep and as many pages across as fit at 132pt (104
+    on a phone; `HomeLayout.recentColumns`), so it holds up to
+    `HomeSections.recentLimit` (now 12). "Show All" reads "All Notes".
   - **The ad is a strip below the page** (shipping.md › Ads).
 - **Debug launch:** `-debug-first-launch` and `-debug-home` (see the table).
 - **Not checked:** the Pencil; Reduce Motion's fade; the title screen in dark;
