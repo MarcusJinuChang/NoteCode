@@ -181,11 +181,6 @@ struct PageDetailView: View {
             )
         }
         .toolbar { header }
-#if os(iOS)
-        // The top bar on the bar material, not the system's glass.
-        .toolbarBackground(BarMaterial.fill, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-#endif
 
         .sheet(isPresented: $showsInfo) {
             NoteInfoView(page: page, pageCount: openPageCount)

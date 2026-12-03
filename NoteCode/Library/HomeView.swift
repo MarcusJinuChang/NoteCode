@@ -125,12 +125,7 @@ struct HomeView: View {
                         .accessibilityIdentifier("homeSearchButton")
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
-#if os(iOS)
-        .toolbarBackground(BarMaterial.fill, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-#endif
         .sheet(item: $editingFolder) { editing in
             FolderEditor(editing: editing)
         }
