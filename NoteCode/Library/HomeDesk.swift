@@ -244,3 +244,137 @@ nonisolated enum HomeDeskFacts {
         "\(n) \(n == 1 ? one : many)"
     }
 }
+
+// MARK: - This week
+
+/// What Home's This week panel shows: how many notes were last edited on
+/// each of the past seven days, and the languages written in them. Pure, so
+/// a test can hand it dates and parsed notes.
+nonisolated enum HomeWeek {
+    struct Day: Equatable {
+        /// The day's start.
+        var date: Date
+        var count: Int
+    }
+
+    /// A language and how many blocks of it were written.
+    struct LanguageCount: Hashable, Sendable {
+        var language: CodeLanguage
+        var blocks: Int
+    }
+
+    /// The seven days ending today, oldest first, each with the number of
+    /// `noteDates` that fall on it. A date ahead of the clock counts as today.
+    static func days(noteDates: [Date], now: Date, calendar: Calendar = .current) -> [Day] {
+        let today = calendar.startOfDay(for: now)
+        let starts = (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        var counts = Array(repeating: 0, count: starts.count)
+        for date in noteDates {
+            let day = date > now ? today : calendar.startOfDay(for: date)
+            if let index = starts.firstIndex(of: day) {
+                counts[index] += 1
+            }
+        }
+        return zip(starts, counts).map { Day(date: $0, count: $1) }
+    }
+
+    /// The languages in `notes`, by blocks written, most first; ties go in
+    /// the hotbar's order. At most `limit`.
+    static func languages(in notes: [NoteInfo], limit: Int = 3) -> [LanguageCount] {
+        var blocks: [CodeLanguage: Int] = [:]
+        for note in notes {
+            for code in note.code {
+                if let language = code.language {
+                    blocks[language, default: 0] += code.blocks
+                }
+            }
+        }
+        let order = CodeLanguage.allCases
+        return blocks
+            .sorted { $0.value != $1.value ? $0.value > $1.value : (order.firstIndex(of: $0.key) ?? 0) < (order.firstIndex(of: $1.key) ?? 0) }
+            .prefix(limit)
+            .map { LanguageCount(language: $0.key, blocks: $0.value) }
+    }
+
+    /// Each bar's height as a share of the tallest, 0 to 1; all 0 for an
+    /// empty week.
+    static func heights(_ days: [Day]) -> [Double] {
+        let tallest = days.map(\.count).max() ?? 0
+        guard tallest > 0 else { return days.map { _ in 0 } }
+        return days.map { Double($0.count) / Double(tallest) }
+    }
+}
+
+/// Home's This week panel: a bar for each of the last seven days, today's in
+/// the accent, and the languages written this week under it.
+struct HomeWeekPanel: View {
+    var days: [HomeWeek.Day]
+    var languages: [HomeWeek.LanguageCount]
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var total: Int { days.reduce(0) { $0 + $1.count } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("This Week")
+                    .font(.headline)
+                Spacer()
+                Text("^[\(total) note](inflect: true) edited")
+                    .font(Design.meta(.caption))
+                    .foregroundStyle(.secondary)
+            }
+
+            let heights = HomeWeek.heights(days)
+            HStack(alignment: .bottom, spacing: 6) {
+                ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+                    let isToday = index == days.count - 1
+                    VStack(spacing: 5) {
+                        UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3, style: .continuous)
+                            .fill(.tint.opacity(isToday ? 1 : 0.35))
+                            .frame(height: max(3, 64 * heights[index]))
+                            .frame(height: 64, alignment: .bottom)
+                        Text(day.date, format: .dateTime.weekday(.narrow))
+                            .font(Design.meta(.caption2))
+                            .foregroundStyle(isToday ? .primary : .secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .animation(Design.motion(Design.gentle, reduce: reduceMotion), value: heights)
+
+            Spacer(minLength: 0)
+
+            if languages.isEmpty {
+                Text("No code this week")
+                    .font(Design.meta(.footnote))
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(languages, id: \.language) { entry in
+                        LanguageChip(title: "\(entry.language.displayName) \(entry.blocks)", color: entry.language.color)
+                    }
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(HomePalette.card)
+                .paperShadow()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilitySummary)
+        .accessibilityIdentifier("homeThisWeek")
+    }
+
+    private var accessibilitySummary: String {
+        var parts = ["This week, \(total) \(total == 1 ? "note" : "notes") edited"]
+        if !languages.isEmpty {
+            parts.append(languages.map { "\($0.language.displayName), \($0.blocks) \($0.blocks == 1 ? "block" : "blocks")" }.joined(separator: "; "))
+        }
+        return parts.joined(separator: ". ")
+    }
+}

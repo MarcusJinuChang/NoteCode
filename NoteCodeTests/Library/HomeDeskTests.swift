@@ -58,4 +58,63 @@ struct HomeDeskTests {
         #expect(HomeDeskFacts.line(noteDates: [now - day], folderCount: 1, now: now)
                 == "1 note · 1 folder · 1 edited this week")
     }
+
+    // MARK: This week
+
+    @Test("This week has seven days ending today, oldest first, each counted")
+    func weekDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let hour: TimeInterval = 3_600
+        let today = calendar.startOfDay(for: now)
+        let dates = [
+            now - hour,                 // today, unless now is just past midnight
+            today + 60,                 // today, a minute in
+            today - 60,                 // yesterday, a minute to midnight
+            today - 6 * 86_400 + 60,    // the first day shown
+            today - 7 * 86_400 + 60,    // a day too old
+            now + 600,                  // ahead of the clock: today
+        ]
+        let days = HomeWeek.days(noteDates: dates, now: now, calendar: calendar)
+        #expect(days.count == 7)
+        #expect(days.last?.date == today)
+        #expect(days.first?.date == calendar.date(byAdding: .day, value: -6, to: today))
+        let todays = calendar.isDate(now - hour, inSameDayAs: now) ? 3 : 2
+        #expect(days[6].count == todays)
+        #expect(days[0].count == 1)
+        #expect(days[5].count == (todays == 3 ? 1 : 2), "yesterday")
+        #expect(days.reduce(0) { $0 + $1.count } == 5, "the day too old is left out")
+    }
+
+    @Test("An empty week has seven empty days and flat bars")
+    func emptyWeek() {
+        let days = HomeWeek.days(noteDates: [], now: .now)
+        #expect(days.count == 7 && days.allSatisfy { $0.count == 0 })
+        #expect(HomeWeek.heights(days) == Array(repeating: 0, count: 7))
+    }
+
+    @Test("Bars are shares of the busiest day")
+    func heights() {
+        let start = Date(timeIntervalSince1970: 0)
+        let days = [2, 4, 0, 1, 0, 0, 4].map { HomeWeek.Day(date: start, count: $0) }
+        #expect(HomeWeek.heights(days) == [0.5, 1, 0, 0.25, 0, 0, 1])
+    }
+
+    @Test("This week's languages: most blocks first, ties in the hotbar's order, three at most")
+    func weekLanguages() {
+        let fence = "```"
+        func note(_ blocks: [String]) -> NoteInfo {
+            NoteInfo(content: blocks.map { "\(fence)\($0)\nx\n\(fence)\n" }.joined(separator: "\n"))
+        }
+        let notes = [
+            note(["python", "python", "cpp"]),
+            note(["java", "cpp", "go", "rust"]),
+            note([""]),
+        ]
+        let counts = HomeWeek.languages(in: notes)
+        #expect(counts.map(\.language) == [.cpp, .python, .java])
+        #expect(counts.map(\.blocks) == [2, 2, 1])
+        #expect(HomeWeek.languages(in: []).isEmpty)
+    }
 }

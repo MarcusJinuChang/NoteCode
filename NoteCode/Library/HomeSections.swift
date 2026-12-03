@@ -31,7 +31,7 @@ struct HomeSections {
     }
 
     /// How many notes Recent holds: a row and a bit of the grid's five columns.
-    static let recentLimit = 8
+    static let recentLimit = 12
 
     let continuing: Page?
     let recent: [Page]
@@ -180,5 +180,18 @@ nonisolated enum HomeLayout {
     /// two covers across, an iPad's full width six or seven.
     static func coverMinimumWidth(isCompact: Bool) -> CGFloat {
         isCompact ? 140 : 150
+    }
+
+    /// The narrowest a page in Home's Recent grid may be.
+    static func recentMinimumWidth(isCompact: Bool) -> CGFloat {
+        isCompact ? 104 : 132
+    }
+
+    /// How many pages fit across Home's Recent grid in `width`, at least two.
+    /// The grid shows two rows of them.
+    static func recentColumns(width: CGFloat, spacing: CGFloat, isCompact: Bool) -> Int {
+        let minimum = recentMinimumWidth(isCompact: isCompact)
+        guard width > 0 else { return 2 }
+        return max(2, Int((width + spacing) / (minimum + spacing)))
     }
 }
