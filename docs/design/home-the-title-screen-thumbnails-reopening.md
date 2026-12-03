@@ -180,6 +180,11 @@ v3 phase 2 (12 Oct, `docs/archive/ui-design-v3-implementation.md`).
     with a grid two rows deep and as many pages across as fit at 132pt (104
     on a phone; `HomeLayout.recentColumns`), so it holds up to
     `HomeSections.recentLimit` (now 12). "Show All" reads "All Notes".
+    Narrower than 860pt inside the margins (a portrait 13-inch beside the
+    list) Continue and This Week stack as on a phone, and Import and From
+    Template drop to icons: side by side there, the title broke on every
+    word and the buttons wrapped a letter to a line (iPad Pro 13-inch
+    simulator, 3 Dec).
   - **The ad is a strip below the page** (shipping.md › Ads).
 - **Debug launch:** `-debug-first-launch` and `-debug-home` (see the table).
 - **Not checked:** the Pencil; Reduce Motion's fade; the title screen in dark;

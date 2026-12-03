@@ -150,7 +150,7 @@ struct HomeView: View {
                 // What you were doing, and what you did this week: side by
                 // side on an iPad, one above the other on a phone.
                 if let page = sections.continuing {
-                    if isCompact {
+                    if !rowFitsSideBySide {
                         continueCard(page)
                         weekPanel
                             .frame(height: 172)
@@ -213,6 +213,13 @@ struct HomeView: View {
     /// The width inside Home's margins.
     private var contentWidth: CGFloat {
         min(homeSize.width - 2 * sideMargin, Self.maximumWidth)
+    }
+
+    /// Whether Continue and This Week fit side by side: an iPad's Home wider
+    /// than a portrait 13-inch beside the list. Narrower, they stack, as on a
+    /// phone; side by side there, the title broke on every word.
+    private var rowFitsSideBySide: Bool {
+        !isCompact && contentWidth >= 860
     }
 
     /// This week's share of the first row: a third of a wide Home, a little
@@ -283,20 +290,34 @@ struct HomeView: View {
             .accessibilityLabel("New Note")
             .accessibilityIdentifier("homeNewNote")
         } else {
-            HStack(spacing: 10) {
+            // All three with their names where they fit; then New Note alone
+            // with its name and the other two as icons, so nothing ever wraps
+            // a letter to a line (a portrait 13-inch beside the list did).
+            ViewThatFits(in: .horizontal) {
+                headerButtons(showsNames: true)
+                headerButtons(showsNames: false)
+            }
+        }
+    }
+
+    private func headerButtons(showsNames: Bool) -> some View {
+        HStack(spacing: 10) {
+            Group {
                 Button(action: onImport) {
-                    Label("Import", systemImage: "square.and.arrow.down")
+                    HeaderLabel(title: "Import", systemImage: "square.and.arrow.down", showsTitle: showsNames)
                         .modifier(HeaderButtonFace())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Import")
                 .accessibilityIdentifier("homeImport")
 
                 Menu {
                     templateItems
                 } label: {
-                    Label("From Template", systemImage: "doc.badge.plus")
+                    HeaderLabel(title: "From Template", systemImage: "doc.badge.plus", showsTitle: showsNames)
                         .modifier(HeaderButtonFace())
                 }
+                .accessibilityLabel("From Template")
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("homeFromTemplate")
 
@@ -311,6 +332,8 @@ struct HomeView: View {
                 .accessibilityIdentifier("homeNewNote")
             }
             .labelStyle(.titleAndIcon)
+            .lineLimit(1)
+            .fixedSize()
         }
     }
 
@@ -659,6 +682,23 @@ private extension View {
     func trackingFrame(of page: Page, in frames: Binding<[PersistentIdentifier: CGRect]>) -> some View {
         let id = page.persistentModelID
         return onGeometryChange(for: CGRect.self) { $0.frame(in: .named("home")) } action: { frames.wrappedValue[id] = $0 }
+    }
+}
+
+/// A header button's face: its icon and name, or the icon alone where the
+/// header is short of room.
+private struct HeaderLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let showsTitle: Bool
+
+    var body: some View {
+        if showsTitle {
+            Label(title, systemImage: systemImage)
+        } else {
+            Image(systemName: systemImage)
+                .frame(minWidth: TapTarget.minimum - 28)
+        }
     }
 }
 
