@@ -185,6 +185,14 @@ v3 phase 2 (12 Oct, `docs/archive/ui-design-v3-implementation.md`).
     Template drop to icons: side by side there, the title broke on every
     word and the buttons wrapped a letter to a line (iPad Pro 13-inch
     simulator, 3 Dec).
+  - **Code This Week** (U7): under Recent, the code blocks in the notes
+    edited in the past seven days (40 notes at most, parsed off the main
+    actor with This Week's languages) as cards, two rows of them at 260pt or
+    wider, one column on a phone. A card shows the language, the note, the
+    line count and the first four non-blank lines; a tap opens the note, the
+    corner button copies the code. Output panels and empty blocks are left
+    out. The menu at the heading filters by language. `CodeIndex` is the
+    same index a Code library would use (the Study board direction).
   - **The ad is a strip below the page** (shipping.md › Ads).
 - **Debug launch:** `-debug-first-launch` and `-debug-home` (see the table).
 - **Not checked:** the Pencil; Reduce Motion's fade; the title screen in dark;

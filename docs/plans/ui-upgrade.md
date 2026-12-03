@@ -66,6 +66,7 @@ each language's colour (`CodeLanguage.colorHex`).
 | U2 | Code block header, haptics and springs | A block's header and Run seen; check, mode, tool and copy feel distinct on a device | |
 | U3 | Paper styles return (vector, per the old design note) | Dots, grid and lined seen in all three view modes at three zooms, with no drift | |
 | U5 | Home as a dashboard: actions in the header, Continue beside This Week, Recent as a two-row grid | Home in light and dark on a 13-inch and an 11-inch iPad and a phone; the week's bars against the notes' dates | |
+| U7 | The code index (`CodeIndex`): every block in every note, searchable and filtered by language; on Home as Code This Week. The first piece of the Study board direction (https://claude.ai/artifact/Uhp5Bbs2DV5RSmoK4LteWY) | Home with a week of code in four languages; the filter; copy; a tap opens the note | |
 
 ## Docs this changes
 
