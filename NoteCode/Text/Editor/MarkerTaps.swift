@@ -17,6 +17,8 @@ enum MarkerTapTarget: Equatable {
     case link(url: URL, destination: String)
     /// A formula the note draws, which opens its editor.
     case formula(FormulaEditing.Span)
+    /// A `[[Note title]]` link, which opens that note (or makes it).
+    case noteLink(title: String)
 }
 
 /// The recognisers and the menu behind `MarkerTapTarget`, owned by the text view.
@@ -223,6 +225,19 @@ extension DocumentTextView.Coordinator {
 
         // A link: any of the line's links whose text lies under the point.
         let text = textView.textStorage.mutableString
+        for link in MarkdownFormatting.noteLinks(onLineAt: offset, in: text, codeRanges: codeRanges(in: textView.textStorage)) {
+            guard let start = contentManager.location(contentManager.documentRange.location, offsetBy: link.text.location),
+                  let end = contentManager.location(start, offsetBy: link.text.length),
+                  let range = NSTextRange(location: start, end: end)
+            else { continue }
+            let breaks = gapBands(in: textView, from: link.text.location, length: link.text.length)
+            var hit = false
+            layoutManager.enumerateTextSegments(in: range, type: .standard, options: []) { _, segment, _, _ in
+                if Self.segment(segment, outOf: breaks).contains(where: { $0.insetBy(dx: -4, dy: -3).contains(container) }) { hit = true }
+                return !hit
+            }
+            if hit { return .noteLink(title: link.title) }
+        }
         for link in MarkdownFormatting.links(onLineAt: offset, in: text, codeRanges: codeRanges(in: textView.textStorage)) {
             guard let url = LinkTarget.url(for: link.destination),
                   let start = contentManager.location(contentManager.documentRange.location, offsetBy: link.text.location),
@@ -259,6 +274,12 @@ extension DocumentTextView.Coordinator {
             // view that has to lay out under it.
             textView.resignFirstResponder()
             UIApplication.shared.open(url)
+
+        case .noteLink(let title):
+            // The window opens it (`ContentView.handleAppRequest`), as a
+            // Shortcut's request is opened.
+            textView.resignFirstResponder()
+            AppRequests.shared.pending = .openNote(title: title)
         }
     }
 

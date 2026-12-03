@@ -22,6 +22,8 @@ final class AppRequests {
         case newNote
         /// The note opened last on this device (`NoteMemory`).
         case openLastNote
+        /// The note a `[[title]]` link names, made if there is none.
+        case openNote(title: String)
     }
 
     /// The request still to be done; `nil` once a window has taken it.

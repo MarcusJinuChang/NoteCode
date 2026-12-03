@@ -294,6 +294,15 @@ struct ContentView: View {
                   let page = NoteSpotlight.note(forKey: key, in: modelContext)
             else { return }
             open(page)
+        case .openNote(let title):
+            if let page = NoteLinks.note(titled: title, in: modelContext) {
+                open(page)
+            } else {
+                // Followed to a note that isn't there yet: it is made with
+                // that title, as Obsidian does.
+                let page = actions.newNote(orientation: newNoteOrientation)
+                page.rename(to: title)
+            }
         }
     }
 
