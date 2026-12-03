@@ -396,6 +396,40 @@ nonisolated extension MarkdownFormatting {
         }
     }
 
+    /// The `[[Note title]]` links on the line holding `offset`: where each
+    /// one's title is in `text`, and the title as typed, trimmed. A link
+    /// pair with no destination whose marker is `[[` (`InlineParser.noteLink`).
+    static func noteLinks(onLineAt offset: Int, in text: NSString, codeRanges: [CodeRange]) -> [(text: NSRange, title: String)] {
+        guard !isCode(offset, in: codeRanges) else { return [] }
+        let line = contentLine(containing: offset, in: text)
+        guard line.length > 0 else { return [] }
+        let lineText = text.substring(with: line)
+        guard let block = DocumentParser.parse(lineText).first, !block.isCode else { return [] }
+
+        return InlineSpan.spans(in: block.inlines).compactMap { span in
+            guard span.markup == .link, span.destination == nil,
+                  lineText[span.range].hasPrefix("[[")
+            else { return nil }
+            let title = String(lineText[span.contentRange]).trimmingCharacters(in: .whitespaces)
+            return (shifted(NSRange(span.contentRange, in: lineText), by: line.location), title)
+        }
+    }
+
+    /// Every `[[…]]` title in a note's text, outside code, each once in the
+    /// order they come: what a note links to, for backlinks.
+    static func noteLinkTitles(in content: String) -> [String] {
+        var titles: [String] = []
+        var seen = Set<String>()
+        for block in DocumentParser.parse(content) where !block.isCode {
+            for span in InlineSpan.spans(in: block.inlines)
+            where span.markup == .link && span.destination == nil && content[span.range].hasPrefix("[[") {
+                let title = String(content[span.contentRange]).trimmingCharacters(in: .whitespaces)
+                if seen.insert(title.lowercased()).inserted { titles.append(title) }
+            }
+        }
+        return titles
+    }
+
     // MARK: State at the caret
 
     /// What the hotbar shows lit: the formatting the next typed letter would

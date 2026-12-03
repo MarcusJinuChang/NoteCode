@@ -3,6 +3,7 @@
 //  NoteCode
 //
 
+import SwiftData
 import SwiftUI
 
 /// A note's info: when it was made and last changed, its folder and pages,
@@ -17,11 +18,14 @@ struct NoteInfoView: View {
     var pageCount: Int? = nil
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
 
     private static let dateStyle = Date.FormatStyle(date: .abbreviated, time: .shortened)
 
     var body: some View {
         let info = NoteInfo(content: page.content)
+        let linksTo = MarkdownFormatting.noteLinkTitles(in: page.content)
+        let linkedFrom = NoteLinks.backlinks(to: page, in: modelContext)
 
         NavigationStack {
             Form {
@@ -43,6 +47,23 @@ struct NoteInfoView: View {
                     ForEach(info.code) { code in
                         LabeledContent(code.name) {
                             Text("^[\(code.blocks) block](inflect: true), ^[\(code.lines) line](inflect: true)")
+                        }
+                    }
+                }
+
+                // `[[Note title]]` links, each way. A row opens that note
+                // (or makes it, for a link to one not written yet).
+                if !linkedFrom.isEmpty {
+                    Section("Linked From") {
+                        ForEach(linkedFrom, id: \.persistentModelID) { other in
+                            Button(other.displayTitle) { follow(other.displayTitle) }
+                        }
+                    }
+                }
+                if !linksTo.isEmpty {
+                    Section("Links To") {
+                        ForEach(linksTo, id: \.self) { title in
+                            Button(title) { follow(title) }
                         }
                     }
                 }
@@ -69,5 +90,11 @@ struct NoteInfoView: View {
 #if os(macOS)
         .frame(minWidth: 320, minHeight: 380)
 #endif
+    }
+
+    /// Closes the sheet and opens the note a link names.
+    private func follow(_ title: String) {
+        dismiss()
+        AppRequests.shared.pending = .openNote(title: title)
     }
 }

@@ -168,7 +168,8 @@ nonisolated enum InlineParser {
             case "$" where allowsLinks:
                 next = math(text, at: cursor, limit: limit, into: &pieces)
             case "[" where allowsLinks:
-                next = link(text, at: cursor, limit: limit, into: &pieces)
+                next = noteLink(text, at: cursor, limit: limit, into: &pieces)
+                    ?? link(text, at: cursor, limit: limit, into: &pieces)
             case "h" where allowsLinks:
                 next = address(text, at: cursor, lower: range.lowerBound, limit: limit, delimiters: delimiters, into: &pieces)
             case "*", "_", "~":
@@ -217,6 +218,34 @@ nonisolated enum InlineParser {
         pieces.append(Piece(kind: .closing(.math(math.style)), range: math.closing))
         return math.closing.upperBound
     }
+
+    /// A `[[Note title]]` link to another note (3 Dec 2026). A link pair
+    /// with no destination: it draws and hides its brackets as a link does,
+    /// and `MarkdownFormatting.noteLinks` finds it for a tap. Its title is
+    /// text, read as nothing else. Not across a bracket or a line, not blank,
+    /// and at most `maxNoteLinkLength` characters.
+    private static func noteLink(_ text: String, at cursor: String.Index, limit: String.Index, into pieces: inout [Piece]) -> String.Index? {
+        let second = text.index(after: cursor)
+        guard second < limit, text[second] == "[" else { return nil }
+        let contentStart = text.index(after: second)
+        var end = contentStart
+        var count = 0
+        while end < limit, text[end] != "]", text[end] != "[", text[end] != "\n", count <= maxNoteLinkLength {
+            end = text.index(after: end)
+            count += 1
+        }
+        guard count <= maxNoteLinkLength, end < limit, text[end] == "]" else { return nil }
+        let closeEnd = text.index(after: end)
+        guard closeEnd < limit, text[closeEnd] == "]" else { return nil }
+        guard text[contentStart..<end].contains(where: { !$0.isWhitespace }) else { return nil }
+        let after = text.index(after: closeEnd)
+        pieces.append(Piece(kind: .opening(.link), range: cursor..<contentStart))
+        pieces.append(Piece(kind: .closing(.link), range: end..<after))
+        return after
+    }
+
+    /// The longest title a `[[…]]` link holds.
+    static let maxNoteLinkLength = 200
 
     /// A `[text](destination)` link. Its text is read on its own, without
     /// links, so nothing in it pairs with anything outside.
