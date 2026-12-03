@@ -10,7 +10,7 @@ import Foundation
 
 /// What Settings › Code sets for typing and showing code, per device.
 ///
-/// Three settings that all reach the editor, so they travel as one value and
+/// Settings that all reach the editor, so they travel as one value and
 /// `DocumentTextView.updateUIView` applies them with one call
 /// (`apply(to:in:)`), and none can be set on its own and forgotten at a call
 /// site. `TextRewritingPolicy` is the reference example for this.
@@ -24,6 +24,9 @@ nonisolated struct CodeEditorSettings: Equatable, Sendable {
 
     /// Numbers beside each line of code, in the page's margin.
     var lineNumbers = SettingKeys.Code.lineNumbers.defaultValue
+
+    /// Brackets and quotes that close themselves (`CodeEditing`).
+    var closeBrackets = SettingKeys.Code.closeBrackets.defaultValue
 }
 
 #if canImport(UIKit)
@@ -35,6 +38,7 @@ extension CodeEditorSettings {
     @MainActor
     func apply(to coordinator: DocumentTextView.Coordinator, in textView: DocumentUITextView) {
         coordinator.indentWidth = CodeIndent.validWidth(indentWidth)
+        coordinator.closesBrackets = closeBrackets
         coordinator.setCodeKeys(codeKeys, in: textView)
         coordinator.setLineNumbers(lineNumbers, in: textView)
     }

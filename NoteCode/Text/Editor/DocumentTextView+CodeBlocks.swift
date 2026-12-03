@@ -32,6 +32,22 @@ extension DocumentTextView.Coordinator {
         textView.isEditable && indentEdit(outdent: true, in: textView) != nil
     }
 
+    /// ⌘/, ⌥↑, ⌥↓ and ⇧⌥↓ on the code lines the selection touches.
+    func codeLineEdit(_ command: CodeLineCommand, in textView: UITextView) -> TextEdit? {
+        guard textView.isEditable, textView.markedTextRange == nil else { return nil }
+        return command.edit(
+            in: textView.textStorage.mutableString,
+            selection: textView.selectedRange,
+            codeRanges: codeRanges(in: textView.textStorage)
+        )
+    }
+
+    func performCodeLine(_ command: CodeLineCommand, in textView: UITextView) {
+        guard let edit = codeLineEdit(command, in: textView) else { return }
+        apply(edit, to: textView)
+        textView.scrollRangeToVisible(textView.selectedRange)
+    }
+
     /// One level in or out at the caret. Tab, ⇧Tab and the text options
     /// row's ⇥ and ⇤ all ask here.
     func indentEdit(outdent: Bool, in textView: UITextView) -> TextEdit? {

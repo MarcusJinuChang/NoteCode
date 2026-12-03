@@ -290,6 +290,14 @@ extension DocumentTextView.Coordinator {
             guard let self, let textView else { return false }
             return canOutdentListItems(in: textView)
         }
+        textView.codeLineHandler = { [weak self, weak textView] command in
+            guard let self, let textView else { return }
+            performCodeLine(command, in: textView)
+        }
+        textView.canPerformCodeLine = { [weak self, weak textView] command in
+            guard let self, let textView else { return false }
+            return codeLineEdit(command, in: textView) != nil
+        }
     }
 }
 

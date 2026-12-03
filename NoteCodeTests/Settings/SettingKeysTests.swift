@@ -62,6 +62,8 @@ struct SettingKeysTests {
         #expect(C.codeKeys.defaultValue == true)
         #expect(C.lineNumbers.name == "lineNumbers")
         #expect(C.lineNumbers.defaultValue == false)
+        #expect(C.closeBrackets.name == "closeBrackets")
+        #expect(C.closeBrackets.defaultValue == true)
 
         #expect(D.fingerDraws.name == "fingerDraws")
         #expect(D.fingerDraws.defaultValue == true)

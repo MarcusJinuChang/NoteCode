@@ -94,6 +94,27 @@ v3 phase 4 (13 Oct, `docs/archive/ui-design-v3-implementation.md`).
   a single blank line takes the indent, or ⇥ there would do nothing. ⇧⇥ with
   nothing to take off hands the key back. Code lines only: a selection running
   into a fence or prose isn't Tab's. Lists keep their own Tab.
+- **Close Brackets** (`CodeEditing.typingEdit`, 3 Dec 2026; Settings › Code,
+  key `closeBrackets`, on by default): `(`, `[`, `{`, `"` and `'` typed in a
+  code line come with their closer and the caret between, only where nothing
+  but space, a closer, `,` or `;` follows (so typing in front of a word is
+  plain). A quote isn't paired after a letter, digit, `_`, `\` or another
+  quote (`don't`, `\"`, a docstring's third `"`), and Rust's `'` never is
+  (lifetimes). A closer or quote typed before the same character steps over
+  it with no edit, so nothing lands on the undo stack. An opener over a
+  selection on one line wraps it and keeps it selected; over several lines it
+  replaces, as before. Backspace between an empty pair takes both
+  (`CodeEditing.backspaceEdit`). Routed from `EditRouter.markerEdit`, like
+  Return, so the code-keys row's brackets pair too.
+- **⌘/, ⌥↑, ⌥↓, ⇧⌥↓** (`CodeLineCommand`, `CodeEditing.commentEdit`,
+  `moveEdit`, `duplicateEdit`): key commands on `DocumentUITextView` that,
+  like ⇧Tab, answer `canPerformAction` only when the selection's lines are
+  one block's code lines, so ⌥↑ still moves by paragraph in prose. ⌘/ puts
+  `CodeLanguage.lineComment` and a space at the lines' shallowest indent, or
+  takes it (and one space) off when every non-blank line has it; blank lines
+  are left alone; a bare fence or unknown tag has no comment. Moving swaps the
+  lines with the neighbour inside the block (never past a fence); duplicating
+  copies them below and moves the selection to the copy.
 - **The code-keys row** (`CodeKeysRow`, `CodeKeys`): ⇥ ⇤ `{ } ( ) [ ] < > ; = " '
   : / \ | & * #` ← →, on a bar-material capsule, 40pt keys in a 52pt row, an
   `inputAccessoryView` set while `TextRewritingPolicy` says the caret is in

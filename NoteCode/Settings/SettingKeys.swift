@@ -71,6 +71,8 @@ nonisolated enum SettingKeys {
         static let indentWidth = SettingKey(name: "indentWidth", defaultValue: 4)
         static let codeKeys = SettingKey(name: "codeKeys", defaultValue: true)
         static let lineNumbers = SettingKey(name: "lineNumbers", defaultValue: false)
+        /// Brackets and quotes typed in code bring their closer (`CodeEditing`).
+        static let closeBrackets = SettingKey(name: "closeBrackets", defaultValue: true)
     }
 
     /// Settings › Drawing, and what the hotbar remembers per tool.

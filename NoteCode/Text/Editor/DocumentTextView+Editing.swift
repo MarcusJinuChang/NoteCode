@@ -68,6 +68,7 @@ extension DocumentTextView.Coordinator {
         EditRouter.Context(
             rendersMarkdown: rendersMarkdown,
             indentWidth: indentWidth,
+            closesBrackets: closesBrackets,
             codeRanges: { [unowned self] in codeRanges(in: textView.textStorage) },
             formulaSpans: { [unowned self] window in formulaSpans(in: textView, touching: window) }
         )

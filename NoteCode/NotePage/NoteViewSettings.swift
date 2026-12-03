@@ -44,6 +44,9 @@ struct NoteViewSettings: DynamicProperty {
     @AppStorage(SettingKeys.Code.lineNumbers)
     var lineNumbers: Bool
 
+    @AppStorage(SettingKeys.Code.closeBrackets)
+    var closeBrackets: Bool
+
     /// Settings › Writing › Autocorrect.
     @AppStorage(SettingKeys.Writing.autocorrectInProse)
     var rewritesProse: Bool

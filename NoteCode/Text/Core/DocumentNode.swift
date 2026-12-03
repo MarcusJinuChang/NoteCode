@@ -93,6 +93,15 @@ nonisolated enum CodeLanguage: String, CaseIterable, Sendable {
         }
     }
 
+    /// What starts a line comment, for ⌘/ (`CodeEditing.commentEdit`).
+    var lineComment: String {
+        switch self {
+        case .cpp, .java, .c, .javascript, .rust, .go: "//"
+        case .python:                                   "#"
+        case .sql:                                      "--"
+        }
+    }
+
     /// Whether a block in this language gets a Run button.
     ///
     /// SQL has nowhere free to run: the sites that take it keep their editor
