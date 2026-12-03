@@ -51,7 +51,8 @@ struct NotePageView: View {
                     if let page, count > page.minimumPageCount { page.minimumPageCount = count }
                 },
                 addsPagesWhileDrawing: settings.addsPagesWhileDrawing,
-                onScrolled: onScrolled
+                onScrolled: onScrolled,
+                paper: PaperSetup(stored: page.paperStyle)
             ),
             editorSettings: EditorSettings(
                 showMarkdown: settings.showMarkdown,

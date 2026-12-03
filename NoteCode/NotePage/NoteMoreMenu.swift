@@ -54,6 +54,8 @@ struct NoteMoreMenu: View {
             }
             .disabled(editor.mode != .text || page.isTextLocked)
 
+            paperMenu
+
             Button("Outline", systemImage: "list.bullet.indent") { showsOutline = true }
 
             Button("Find in Note", systemImage: "magnifyingglass") {
@@ -91,4 +93,45 @@ struct NoteMoreMenu: View {
         }
 #endif
     }
+
+#if canImport(UIKit)
+    /// Paper ▸: the style, then its spacing and strength. Not an edit: the
+    /// edited date and the text's undo stay as they are, as for pinning, and
+    /// it is offered in a locked note, since it is not text.
+    private var paperMenu: some View {
+        let setup = PaperSetup(stored: page.paperStyle)
+        return Menu {
+            Picker("Paper", selection: paperBinding(\.style)) {
+                ForEach(PaperStyle.allCases, id: \.self) { style in
+                    Label(style.title, systemImage: style.systemImage).tag(style)
+                }
+            }
+            .pickerStyle(.inline)
+            Picker("Spacing", selection: paperBinding(\.spacing)) {
+                ForEach(PaperSpacing.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .disabled(setup.style == .blank)
+            Picker("Strength", selection: paperBinding(\.strength)) {
+                ForEach(PaperStrength.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .disabled(setup.style == .blank)
+        } label: {
+            Label("Paper", systemImage: setup.style == .blank ? "doc" : setup.style.systemImage)
+        }
+        .accessibilityIdentifier("noteMenuPaper")
+    }
+
+    private func paperBinding<Value>(_ part: WritableKeyPath<PaperSetup, Value>) -> Binding<Value> {
+        Binding(
+            get: { PaperSetup(stored: page.paperStyle)[keyPath: part] },
+            set: { value in
+                var setup = PaperSetup(stored: page.paperStyle)
+                setup[keyPath: part] = value
+                page.paperStyle = setup.stored
+            }
+        )
+    }
+#endif
 }
