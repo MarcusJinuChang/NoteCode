@@ -65,6 +65,7 @@ each language's colour (`CodeLanguage.colorHex`).
 | U1 | Tokens, the desk, Home as a desk | Home seen in light and dark on an iPad and a phone simulator | |
 | U2 | Code block header, haptics and springs | A block's header and Run seen; check, mode, tool and copy feel distinct on a device | |
 | U3 | Paper styles return (vector, per the old design note) | Dots, grid and lined seen in all three view modes at three zooms, with no drift | |
+| U6 | Sidebar rows: notebook covers for folders, paper thumbnails, the metadata voice, a lifted card for the open note | The list in light and dark with a folder open and a note selected | |
 
 ## Docs this changes
 
