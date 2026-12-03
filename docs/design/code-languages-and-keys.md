@@ -31,6 +31,16 @@ v3 phase 4 (13 Oct, `docs/archive/ui-design-v3-implementation.md`).
     compiler pane complaining.
   - Tags other than these are unknown, so a block tagged `ruby` still has no
     Run and keeps its tag as the language button's label.
+- **Eight more, Copy only** (3 Dec 2026): Swift (`swift`), TypeScript (`ts`,
+  `tsx`, `mts`), Kotlin (`kt`, `kts`), Bash (`sh`, `shell`, `zsh`), HTML
+  (`htm`, `xml`, `svg`, `xhtml`; highlight.js's `xml`), CSS, JSON (`jsonc`,
+  `json5`) and YAML (`yml`), after SQL in every menu. Before, a block tagged
+  `swift` was an unknown tag that highlight.js coloured anyway; now it is a
+  language: menus, Get Info's counts, templates and ⌘/ know it. None has
+  `canRun` yet: Compiler Explorer and Programiz pages, and the App Store
+  edition's run service, aren't mapped for them, and a Run that ends in an
+  error is worse than none. `CodeLanguage.lineComment` is `nil` for HTML,
+  CSS and JSON, which have no line comment.
 - **Output blocks** (```` ```output ````, `CodeBlockKind.output`,
   `CodeBlock.isOutput`): a console on the code panel's own colours
   (31 Oct; it was a near-black panel in both appearances, which sat as a black

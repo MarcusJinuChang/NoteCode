@@ -237,7 +237,7 @@ struct OutputBlockTests {
         let groups = button.groupedChoices().compactMap { $0 as? UIMenu }
         #expect(groups.count == 2)
         #expect(groups.allSatisfy { $0.options.contains(.displayInline) }, "a divider, not a submenu")
-        #expect(groups[0].children.map(\.title) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL"])
+        #expect(groups[0].children.map(\.title) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL", "Swift", "TypeScript", "Kotlin", "Bash", "HTML", "CSS", "JSON", "YAML"])
         #expect(groups[1].children.map(\.title) == ["Output", "Code"])
 
         let actions = button.choices()

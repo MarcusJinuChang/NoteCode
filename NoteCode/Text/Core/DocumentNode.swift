@@ -25,6 +25,15 @@ nonisolated enum CodeLanguage: String, CaseIterable, Sendable {
     case rust
     case go
     case sql
+    // Added 3 Dec 2026: highlighted and Copy only (`canRun`).
+    case swift
+    case typescript
+    case kotlin
+    case bash
+    case html
+    case css
+    case json
+    case yaml
 
     /// Maps what the user typed after the fence onto a known language.
     /// People write `c++`, `py`, `python3`, `js`, `golang` — all of them
@@ -41,6 +50,17 @@ nonisolated enum CodeLanguage: String, CaseIterable, Sendable {
         case "go", "golang":             self = .go
         case "sql", "sqlite", "mysql", "postgres", "postgresql", "pgsql":
                                          self = .sql
+        case "swift":                    self = .swift
+        case "ts", "typescript", "tsx", "mts":
+                                         self = .typescript
+        case "kt", "kotlin", "kts":      self = .kotlin
+        case "bash", "sh", "shell", "zsh":
+                                         self = .bash
+        case "html", "htm", "xml", "svg", "xhtml":
+                                         self = .html
+        case "css":                      self = .css
+        case "json", "jsonc", "json5":   self = .json
+        case "yaml", "yml":              self = .yaml
         default:                         return nil
         }
     }
@@ -56,6 +76,14 @@ nonisolated enum CodeLanguage: String, CaseIterable, Sendable {
         case .rust:       "Rust"
         case .go:         "Go"
         case .sql:        "SQL"
+        case .swift:      "Swift"
+        case .typescript: "TypeScript"
+        case .kotlin:     "Kotlin"
+        case .bash:       "Bash"
+        case .html:       "HTML"
+        case .css:        "CSS"
+        case .json:       "JSON"
+        case .yaml:       "YAML"
         }
     }
 
@@ -74,6 +102,14 @@ nonisolated enum CodeLanguage: String, CaseIterable, Sendable {
         case .rust:       "rust"
         case .go:         "go"
         case .sql:        "sql"
+        case .swift:      "swift"
+        case .typescript: "typescript"
+        case .kotlin:     "kotlin"
+        case .bash:       "bash"
+        case .html:       "html"
+        case .css:        "css"
+        case .json:       "json"
+        case .yaml:       "yaml"
         }
     }
 
@@ -90,15 +126,26 @@ nonisolated enum CodeLanguage: String, CaseIterable, Sendable {
         case .rust:       "rust"
         case .go:         "go"
         case .sql:        "sql"
+        case .swift:      "swift"
+        case .typescript: "typescript"
+        case .kotlin:     "kotlin"
+        case .bash:       "bash"
+        // highlight.js reads HTML as XML (`html` is only an alias of it).
+        case .html:       "xml"
+        case .css:        "css"
+        case .json:       "json"
+        case .yaml:       "yaml"
         }
     }
 
-    /// What starts a line comment, for ⌘/ (`CodeEditing.commentEdit`).
-    var lineComment: String {
+    /// What starts a line comment, for ⌘/ (`CodeEditing.commentEdit`);
+    /// `nil` for a language with block comments only.
+    var lineComment: String? {
         switch self {
-        case .cpp, .java, .c, .javascript, .rust, .go: "//"
-        case .python:                                   "#"
-        case .sql:                                      "--"
+        case .cpp, .java, .c, .javascript, .rust, .go, .swift, .typescript, .kotlin: "//"
+        case .python, .bash, .yaml:                                                 "#"
+        case .sql:                                                                  "--"
+        case .html, .css, .json:                                                    nil
         }
     }
 
@@ -107,8 +154,15 @@ nonisolated enum CodeLanguage: String, CaseIterable, Sendable {
     /// SQL has nowhere free to run: the sites that take it keep their editor
     /// in the browser and run it against a database of their own, so a run
     /// would only open a page with a different schema. Copy is all it keeps.
+    ///
+    /// The languages added on 3 Dec 2026 are Copy only too, until the run
+    /// service and the compiler sites are mapped for them: a Run button that
+    /// leads to an error is worse than none.
     var canRun: Bool {
-        self != .sql
+        switch self {
+        case .cpp, .java, .python, .c, .javascript, .rust, .go: true
+        case .sql, .swift, .typescript, .kotlin, .bash, .html, .css, .json, .yaml: false
+        }
     }
 }
 

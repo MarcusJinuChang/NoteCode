@@ -25,12 +25,16 @@ struct CodeLanguagesTests {
         // can't have moved one.
         ("c++", .cpp), ("cpp", .cpp), ("cc", .cpp), ("cxx", .cpp),
         ("java", .java), ("py", .python), ("python3", .python),
+        // Added 3 Dec 2026.
+        ("swift", .swift), ("ts", .typescript), ("tsx", .typescript), ("kt", .kotlin), ("kotlin", .kotlin),
+        ("bash", .bash), ("sh", .bash), ("zsh", .bash), ("html", .html), ("xml", .html), ("css", .css),
+        ("json", .json), ("yaml", .yaml), ("yml", .yaml),
     ])
     func tags(tag: String, language: CodeLanguage) {
         #expect(CodeLanguage(tag: tag) == language)
     }
 
-    @Test("Tags the app doesn't know stay unknown", arguments: ["ruby", "swift", "kotlin", "c#", "cs", "objc", "", "jav"])
+    @Test("Tags the app doesn't know stay unknown", arguments: ["ruby", "c#", "cs", "objc", "", "jav", "console", "scss"])
     func unknownTags(tag: String) {
         #expect(CodeLanguage(tag: tag) == nil)
     }
@@ -38,11 +42,11 @@ struct CodeLanguagesTests {
     @Test("Each language has its own name, canonical name and highlight.js name")
     func names() {
         let all = CodeLanguage.allCases
-        #expect(all.count == 8)
+        #expect(all.count == 16)
         #expect(Set(all.map(\.displayName)).count == all.count)
         #expect(Set(all.map(\.canonicalName)).count == all.count)
         #expect(Set(all.map(\.highlightName)).count == all.count)
-        #expect(all.map(\.displayName) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL"])
+        #expect(all.map(\.displayName) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL", "Swift", "TypeScript", "Kotlin", "Bash", "HTML", "CSS", "JSON", "YAML"])
     }
 
     @Test("The raw value is a tag the language reads back as itself", arguments: CodeLanguage.allCases)
@@ -51,9 +55,20 @@ struct CodeLanguagesTests {
         #expect(CodeLanguage(tag: language.rawValue) == language)
     }
 
-    @Test("Only SQL is without a Run button")
+    @Test("SQL and the languages added in December are without a Run button")
     func canRun() {
-        #expect(CodeLanguage.allCases.filter { !$0.canRun } == [.sql])
+        #expect(CodeLanguage.allCases.filter { !$0.canRun } == [.sql, .swift, .typescript, .kotlin, .bash, .html, .css, .json, .yaml])
+        #expect(CodeLanguage.allCases.filter(\.canRun) == [.cpp, .java, .python, .c, .javascript, .rust, .go])
+    }
+
+    @Test("Each language's line comment, for ⌘/")
+    func lineComments() {
+        #expect(CodeLanguage.swift.lineComment == "//")
+        #expect(CodeLanguage.bash.lineComment == "#")
+        #expect(CodeLanguage.yaml.lineComment == "#")
+        #expect(CodeLanguage.sql.lineComment == "--")
+        #expect(CodeLanguage.json.lineComment == nil)
+        #expect(CodeLanguage.html.lineComment == nil)
     }
 
     // MARK: highlight.js
@@ -67,6 +82,14 @@ struct CodeLanguagesTests {
         (.cpp, "int x = 0;"),
         (.java, "class A { int x = 0; }"),
         (.python, "print(\"hi\")"),
+        (.swift, "let x: Int = 1"),
+        (.typescript, "const x: number = 1;"),
+        (.kotlin, "fun main() { val x = 1 }"),
+        (.bash, "for f in *.txt; do echo \"$f\"; done"),
+        (.html, "<div class=\"a\">hi</div>"),
+        (.css, "body { color: red; }"),
+        (.json, "{\"a\": 1, \"b\": true}"),
+        (.yaml, "name: notecode\nversion: 2"),
     ])
     func highlights(language: CodeLanguage, code: String) async {
         #if canImport(UIKit)

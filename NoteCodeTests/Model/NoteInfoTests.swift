@@ -102,7 +102,7 @@ struct NoteInfoTests {
 
     @Test("Languages have the names people write")
     func displayNames() {
-        #expect(CodeLanguage.allCases.map(\.displayName) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL"])
+        #expect(CodeLanguage.allCases.map(\.displayName) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL", "Swift", "TypeScript", "Kotlin", "Bash", "HTML", "CSS", "JSON", "YAML"])
     }
 
     @Test("Words inside a formula aren't words")
