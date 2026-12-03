@@ -120,6 +120,13 @@ extension CodeDestination {
         case .rust:       "https://www.programiz.com/rust/online-compiler/"
         case .go:         "https://www.programiz.com/golang/online-compiler/"
         case .sql:        "https://www.programiz.com/sql/online-compiler/"
+        // Not `canRun`, so never asked for; the pages are there for when
+        // they are.
+        case .swift:      "https://www.programiz.com/swift/online-compiler/"
+        case .typescript: "https://www.programiz.com/typescript/online-compiler/"
+        case .kotlin:     "https://www.programiz.com/kotlin/online-compiler/"
+        case .bash, .html, .css, .json, .yaml:
+                          "https://www.programiz.com/"
         }
         // Every string above is a literal this file controls.
         return URL(string: string) ?? URL(string: "https://www.programiz.com/")!
@@ -184,7 +191,7 @@ extension CodeDestination {
         case .rust:   ("r1990", "-O")
         case .go:     ("gl1260", "")
         // No executor for these; see `supportedLanguages`.
-        case .java, .javascript, .sql: nil
+        case .java, .javascript, .sql, .swift, .typescript, .kotlin, .bash, .html, .css, .json, .yaml: nil
         }
     }
 

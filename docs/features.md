@@ -80,7 +80,7 @@ open-source edition Run opens a compiler site.
 | Feature | How it works | Status | Detail |
 |---|---|---|---|
 | Fenced blocks | Triple backticks anywhere become a block; detected while typing, before the closing fence. A bare fence typed inside a block closes it only once its line is left, so typing ```swift there doesn't flash the rest of the note | built | `code-block-fences.md` |
-| Languages | C++, Java, Python, C, JavaScript, Rust, Go, SQL; chosen from the hotbar or the block's name button | built | `code-languages-and-keys.md` |
+| Languages | C++, Java, Python, C, JavaScript, Rust, Go, SQL, then (3 Dec 2026) Swift, TypeScript, Kotlin, Bash, HTML, CSS, JSON, YAML; chosen from the hotbar or the block's name button. SQL and the December eight are Copy only (no Run) | built | `code-languages-and-keys.md` |
 | Unmarked blocks | Shown as "Code" (stored key unchanged); plain styling | built (feedback #15) | |
 | Output blocks | An `output` fence for a program's result, on the code panel's own light/dark colours | built | `code-languages-and-keys.md` |
 | Syntax highlighting | HighlightSwift with a custom theme; each role 4.5:1; the theme's weight and italic (keywords bold, comments italic) drawn in the code font at its size, so a line keeps its height | built | `colour.md` |

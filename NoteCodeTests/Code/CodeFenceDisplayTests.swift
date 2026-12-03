@@ -348,8 +348,8 @@ struct CodeFenceDisplayTests {
         try await harness.caret(at: 2)
         let button = try #require(harness.languageButton)
         let actions = button.choices()
-        #expect(actions.map(\.title) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL", "Output", "Code"])
-        #expect(actions.map(\.state) == [.on] + Array(repeating: .off, count: 9))
+        #expect(actions.map(\.title) == ["C++", "Java", "Python", "C", "JavaScript", "Rust", "Go", "SQL", "Swift", "TypeScript", "Kotlin", "Bash", "HTML", "CSS", "JSON", "YAML", "Output", "Code"])
+        #expect(actions.map(\.state) == [.on] + Array(repeating: .off, count: 17))
     }
 
     @Test("Choosing a language rewrites the fence's tag, is undoable, and Run follows")

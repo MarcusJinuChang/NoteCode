@@ -93,6 +93,11 @@ nonisolated struct SyntaxTheme: Equatable {
             rule([".hljs-string"], string),
             rule([".hljs-number"], number),
             rule([".hljs-comment"], comment),
+            // CSS and HTML (3 Dec 2026), whose tokens are classes none of
+            // the eight earlier languages make: a selector's or tag's name is
+            // a keyword, a property and a class or id selector a type.
+            rule([".hljs-selector-tag", ".hljs-name"], keyword),
+            rule([".hljs-attribute", ".hljs-selector-class", ".hljs-selector-id", ".hljs-selector-pseudo"], type),
         ].joined()
     }
 }
