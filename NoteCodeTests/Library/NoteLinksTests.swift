@@ -14,8 +14,10 @@ import Testing
 @MainActor
 struct NoteLinksTests {
 
-    private static func context() throws -> ModelContext {
-        try ModelContainer(for: NoteSchema.current, configurations: ModelConfiguration(isStoredInMemoryOnly: true)).mainContext
+    /// The container, which the test keeps: a context whose container has
+    /// been freed traps on the first insert.
+    private static func container() throws -> ModelContainer {
+        try ModelContainer(for: NoteSchema.current, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
 
     @discardableResult
@@ -30,7 +32,8 @@ struct NoteLinksTests {
 
     @Test("A title finds its note whatever the case and spaces, the newest of several, and never a deleted one")
     func findsByTitle() throws {
-        let context = try Self.context()
+        let container = try Self.container()
+        let context = container.mainContext
         let old = Self.note("Heaps\nold", in: context, modified: .distantPast)
         let new = Self.note("Heaps\nnew", in: context, modified: .now)
         Self.note("Tries\ngone", in: context, deleted: true)
@@ -42,7 +45,8 @@ struct NoteLinksTests {
 
     @Test("Backlinks are the live notes that link to the title, not the note itself")
     func backlinks() throws {
-        let context = try Self.context()
+        let container = try Self.container()
+        let context = container.mainContext
         let target = Self.note("Dijkstra\nshortest paths [[Dijkstra]]", in: context)
         let a = Self.note("Graphs\nsee [[dijkstra]]", in: context, modified: .distantPast)
         let b = Self.note("Exam\n- [[Dijkstra]] and [[BFS]]", in: context, modified: .now)
