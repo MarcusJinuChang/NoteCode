@@ -175,19 +175,10 @@ nonisolated enum HomeLayout {
         compactSizeClass || (width > 0 && width < regularMinimumWidth)
     }
 
-    /// The narrowest a folder tile may be: its 44pt badge, the gaps, and room
-    /// for a name like "Data Structures" on two lines. The 4 columns an iPad
-    /// layout used gave an iPad mini's landscape Home (beside the list) 170pt
-    /// a tile, and names were cut.
-    static let folderTileMinimumWidth: CGFloat = 200
-    static let folderTileSpacing: CGFloat = 16
-
-    /// How many folder tiles go across `contentWidth` (Home's width less its
-    /// margins): at most 4, and 2 at the least, which a phone's 2-column grid
-    /// is. Before the width is known (0), the layout's usual count.
-    static func folderColumns(contentWidth: CGFloat, isCompact: Bool) -> Int {
-        guard contentWidth > 0 else { return isCompact ? 2 : 4 }
-        let fit = Int((contentWidth + folderTileSpacing) / (folderTileMinimumWidth + folderTileSpacing))
-        return isCompact ? 2 : min(4, max(2, fit))
+    /// The narrowest a notebook cover may be on Home: room for a name like
+    /// "Data Structures" on two lines beside the spine. A phone's 358pt gets
+    /// two covers across, an iPad's full width six or seven.
+    static func coverMinimumWidth(isCompact: Bool) -> CGFloat {
+        isCompact ? 140 : 150
     }
 }
