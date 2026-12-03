@@ -160,7 +160,7 @@ struct HomeView: View {
 
                     // A shelf of pages, one row that scrolls sideways: the
                     // notes are paper, at a page's own proportions.
-                    ScrollView(.horizontal, showsIndicators: false) {
+                    ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: gridSpacing) {
                             ForEach(sections.recent) { page in
                                 recentCard(page)
@@ -171,6 +171,7 @@ struct HomeView: View {
                         .padding(.vertical, 14)
                         .padding(.horizontal, isCompact ? 16 : 40)
                     }
+                    .scrollIndicators(.hidden)
                     .scrollTargetBehavior(.viewAligned)
                     .scrollClipDisabled()
                     .padding(.horizontal, isCompact ? -16 : -40)
