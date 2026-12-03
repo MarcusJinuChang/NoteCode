@@ -5,6 +5,7 @@
 //  Settings › Notes (split out of SettingsView.swift).
 //
 
+import SwiftData
 import SwiftUI
 
 struct NotesSettings: View {
