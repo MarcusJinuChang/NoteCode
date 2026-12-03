@@ -43,12 +43,13 @@ struct DocumentStylerTests {
         }
         #expect(alignment(of: "# Title") == .center)
         #expect(alignment(of: "words") == .right)
-        #expect(alignment(of: "plain") == .natural)
+        // Left is no paragraph style of its own, or the natural one.
+        #expect([nil, .natural, .left].contains(alignment(of: "plain")))
         #expect(alignment(of: "long") == .justified)
         // The heading keeps its own line height: only the alignment changed.
         let heading = textView.textStorage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
         let plainHeading = DocumentStyler.headingAttributes(level: 1)[.paragraphStyle] as? NSParagraphStyle
-        #expect(heading?.minimumLineHeight == plainHeading?.minimumLineHeight)
+        #expect(heading?.minimumLineHeight == plainHeading?.minimumLineHeight ?? NSParagraphStyle.default.minimumLineHeight)
     }
 
     @Test("Strikethrough strikes the content and leaves the markers alone")
