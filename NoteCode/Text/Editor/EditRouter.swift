@@ -32,6 +32,8 @@ final class EditRouter {
     struct Context {
         var rendersMarkdown: Bool
         var indentWidth: Int
+        /// Settings › Code › Close Brackets.
+        var closesBrackets: Bool = true
         var codeRanges: () -> [CodeRange]
         var formulaSpans: (NSRange) -> [FormulaEditing.Span]
     }
@@ -113,6 +115,12 @@ final class EditRouter {
     /// An edit of the coordinator's own, through `replace(_:withText:)`
     /// like typing: undoable, restyled, written back to the page.
     func apply(_ edit: TextEdit, to textView: UITextView, editor: NoteEditor?) {
+        // Stepping over a closer changes no text: only the caret moves, and
+        // nothing lands on the undo stack.
+        if edit.range.length == 0, edit.replacement.isEmpty {
+            textView.selectedRange = edit.selection
+            return
+        }
         guard let range = textView.textRange(for: edit.range) else { return }
         // A Return the app makes (a list's next item) ends the typing style
         // as one the keyboard types does.
@@ -150,6 +158,15 @@ final class EditRouter {
            ) {
             return edit
         }
+        // Brackets and quotes close themselves in code, and a closer
+        // already there is stepped over.
+        if context.closesBrackets, replacement.utf16.count == 1, replacement != "\n", replacement != "\t",
+           range == textView.selectedRange,
+           let edit = CodeEditing.typingEdit(
+               replacement, in: text, selection: range, codeRanges: context.codeRanges()
+           ) {
+            return edit
+        }
         if replacement == "\n", range == textView.selectedRange, range.length == 0 {
             return MarkdownFormatting.returnEdit(
                 in: text, caret: range.location, rendered: context.rendersMarkdown, codeRanges: context.codeRanges()
@@ -159,6 +176,14 @@ final class EditRouter {
             return MarkdownFormatting.indent(
                 in: text, selection: range, outdent: false, codeRanges: context.codeRanges()
             )
+        }
+        // In code, Backspace between an empty pair takes both.
+        if context.closesBrackets, replacement.isEmpty, range.length == 1, textView.selectedRange.length == 0,
+           NSMaxRange(range) == textView.selectedRange.location,
+           let edit = CodeEditing.backspaceEdit(
+               in: text, caret: NSMaxRange(range), codeRanges: context.codeRanges()
+           ) {
+            return edit
         }
         // In code, Backspace in a line's indent takes back a whole level.
         if replacement.isEmpty, range.length == 1, textView.selectedRange.length == 0,

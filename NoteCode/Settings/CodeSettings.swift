@@ -11,6 +11,7 @@ struct CodeSettings: View {
     @AppStorage(SettingKeys.Code.codeKeys) private var codeKeys
     @AppStorage(SettingKeys.Code.indentWidth) private var indentWidth
     @AppStorage(SettingKeys.Code.lineNumbers) private var lineNumbers
+    @AppStorage(SettingKeys.Code.closeBrackets) private var closeBrackets
 
     var body: some View {
         Form {
@@ -26,6 +27,12 @@ struct CodeSettings: View {
                 }
             } footer: {
                 Text("Code Keys adds a row of brackets, punctuation, indent and arrow keys above the keyboard while you type code. It isn't shown with a hardware keyboard. Return keeps a line's indent, and goes a level deeper after { ( [ or a Python colon.")
+            }
+
+            Section {
+                Toggle("Close Brackets", isOn: $closeBrackets)
+            } footer: {
+                Text("Typing ( [ { or a quote in code adds its closer, typing the closer steps over it, and Backspace between an empty pair takes both. ⌘/ comments lines out, ⌥↑ and ⌥↓ move them, and ⇧⌥↓ duplicates them.")
             }
 
             Section {

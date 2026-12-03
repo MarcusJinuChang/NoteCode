@@ -190,6 +190,9 @@ struct DocumentTextView: UIViewRepresentable {
         /// Settings › Code › Indent Width.
         var indentWidth = SettingKeys.Code.indentWidth.defaultValue
 
+        /// Settings › Code › Close Brackets.
+        var closesBrackets = SettingKeys.Code.closeBrackets.defaultValue
+
         /// Settings › Code › Line Numbers.
         private(set) var showsLineNumbers = SettingKeys.Code.lineNumbers.defaultValue
 

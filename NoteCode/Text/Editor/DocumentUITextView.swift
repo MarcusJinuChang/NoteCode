@@ -89,7 +89,7 @@ final class DocumentUITextView: UITextView {
     override var keyCommands: [UIKeyCommand]? {
         let outdent = UIKeyCommand(input: "\t", modifierFlags: .shift, action: #selector(outdentListItem))
         outdent.wantsPriorityOverSystemBehavior = true
-        return (super.keyCommands ?? []) + [outdent]
+        return (super.keyCommands ?? []) + [outdent] + Self.codeLineKeyCommands
     }
 
     @objc func outdentListItem() {
@@ -98,8 +98,34 @@ final class DocumentUITextView: UITextView {
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if action == #selector(outdentListItem) { return canOutdent?() ?? false }
+        if let command = CodeLineCommand(action: action) { return canPerformCodeLine?(command) ?? false }
         return super.canPerformAction(action, withSender: sender)
     }
+
+    // MARK: Code lines: ⌘/, ⌥↑, ⌥↓, ⇧⌥↓
+
+    /// A code-line command, and whether the caret's lines can take it. Like
+    /// ⇧Tab, each key goes back to the system (`canPerformAction`) outside a
+    /// code block, so ⌥↑ still moves by paragraph in prose.
+    var codeLineHandler: ((CodeLineCommand) -> Void)?
+    var canPerformCodeLine: ((CodeLineCommand) -> Bool)?
+
+    private static let codeLineKeyCommands: [UIKeyCommand] = CodeLineCommand.allCases.map { command in
+        let key = UIKeyCommand(
+            title: command.title,
+            action: command.action,
+            input: command.input,
+            modifierFlags: command.modifiers
+        )
+        key.discoverabilityTitle = command.title
+        key.wantsPriorityOverSystemBehavior = true
+        return key
+    }
+
+    @objc func toggleCodeComment() { codeLineHandler?(.comment) }
+    @objc func moveCodeLinesUp() { codeLineHandler?(.moveUp) }
+    @objc func moveCodeLinesDown() { codeLineHandler?(.moveDown) }
+    @objc func duplicateCodeLines() { codeLineHandler?(.duplicate) }
 
     // MARK: Copy and paste with formatting
 

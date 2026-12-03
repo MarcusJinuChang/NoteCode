@@ -62,7 +62,8 @@ nonisolated enum CodeIndent {
     }
 
     /// The block whose code lines hold every one of `lines`, with its content.
-    private static func block(
+    /// `CodeEditing` asks too.
+    static func block(
         holding lines: ClosedRange<Int>,
         in text: NSString,
         codeRanges: [CodeRange]

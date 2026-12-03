@@ -59,7 +59,7 @@ struct NotePageView: View {
                     headings: settings.headingMarkers, bullets: settings.bulletMarkers, checkboxes: settings.checkboxMarkers, fences: settings.fenceMarkers
                 ),
                 rendersMarkdown: true,
-                codeSettings: CodeEditorSettings(indentWidth: settings.indentWidth, codeKeys: settings.codeKeys, lineNumbers: settings.lineNumbers),
+                codeSettings: CodeEditorSettings(indentWidth: settings.indentWidth, codeKeys: settings.codeKeys, lineNumbers: settings.lineNumbers, closeBrackets: settings.closeBrackets),
                 rewritesProse: settings.rewritesProse
             ),
             typography: NoteTypography(bodySize: page.textSize, lineSpacing: page.lineSpacing)

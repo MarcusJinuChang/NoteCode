@@ -92,6 +92,8 @@ open-source edition Run opens a compiler site.
 | Code keys row | ⇥ ⇤ and brackets above the keyboard | built | `code-languages-and-keys.md` |
 | Indentation | Return keeps indent and opens a level after `{`; Tab and Backspace move a level; width is a setting | built | `code-languages-and-keys.md` |
 | Line numbers | Setting, off by default | built | `code-languages-and-keys.md` |
+| Close brackets | `( [ {` and quotes typed in code bring their closer (not before a word; a quote not after a letter, digit, `\` or quote; Rust's `'` never); a closer typed before the same closer steps over it; an opener over a one-line selection wraps it; Backspace in an empty pair takes both. Settings › Code › Close Brackets, on by default | built; unverified on device | `code-languages-and-keys.md`, `CodeEditing.swift` |
+| Comment, move and duplicate lines | ⌘/ comments the touched code lines with the language's line comment (`//`, `#`, `--`) at their shallowest indent, or uncomments when all have it; ⌥↑ / ⌥↓ move lines within the block; ⇧⌥↓ duplicates them. Outside code the keys go back to the system | built; unchecked with a real keyboard | `code-languages-and-keys.md`, `CodeLineCommand.swift` |
 | Wrapped lines | Continue past their indentation, with a mark | built | `code-blocks-room-around-and-inside.md` |
 | Return in a block | A thin extra gap after Return was reported on 1.0 | not reproduced on `main` (feedback #14, #31); retest on the iPad | `code-blocks-room-around-and-inside.md` |
 | Explain Code | Pro. Edit menu › Explain Block, or the Explain button (sparkles) in the text row, on a block: Apple's on-device model explains it in a sheet; Copy, or Insert Below as a quote or output block (undoable) | built; unverified on device | `ai-features.md` (private) |
