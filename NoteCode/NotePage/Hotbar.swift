@@ -327,7 +327,7 @@ struct Hotbar: View {
     /// 11-inch iPad in landscape.
     @ViewBuilder
     private var inkTools: some View {
-        InkToolButtons(editor: editor, isVertical: dock.isVertical)
+        InkToolButtons(editor: editor, isVertical: dock.isVertical, pointing: .pageSide(of: dock))
 
         // A popover rather than a tool: shapes, a text box and a photo are
         // put on the page, and the lasso is the tool that moves them.

@@ -102,7 +102,7 @@ open-source edition Run opens a compiler site.
 | Feature | How it works | Status | Detail |
 |---|---|---|---|
 | Ink layer | PaperKit canvas over the page; the toggle gives touch ownership to text or ink | built | `AGENTS.md`, `archive/phase-drawing-layer.md` |
-| Tools | Pen, highlighter, eraser (pixel or object), Select (lasso or rectangle; the button is still the lasso's) | built; Select, with its options row (shape, then commands once something is selected), unverified on the iPad | `object-system.md` |
+| Tools | Pen, highlighter, eraser (pixel or object), Select (lasso or rectangle; the button is still the lasso's). On the hotbar each is drawn as its nib (`InkNib`), the pen and highlighter tipped with their current ink, the picked one raised toward the page | built; Select, with its options row (shape, then commands once something is selected), unverified on the iPad | `object-system.md` |
 | Palettes | Seven pen colours and five highlighters; editable; per-tool width (fine, medium, bold) and colour remembered | built | `the-note-page.md`, `settings.md` |
 | Finger Draws | Finger draws or is ignored, per device | built | `the-note-page.md` |
 | Ink undo | Separate from text undo | built | `the-note-page.md` |

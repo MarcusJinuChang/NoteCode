@@ -18,15 +18,41 @@ import UniformTypeIdentifiers
 struct InkToolButtons: View {
     @Bindable var editor: NoteEditor
     var isVertical: Bool
+    /// The page's side of the bar: the tools point to it and the picked one
+    /// rises toward it.
+    var pointing: Edge = .top
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HotbarStack(isVertical: isVertical) {
             ForEach(InkToolKind.allCases, id: \.self) { kind in
-                HotbarButton(kind.label, kind.systemImage, isSelected: editor.inkTool.kind == kind) {
+                let isSelected = editor.inkTool.kind == kind
+                Button {
                     editor.inkTool.kind = kind
+                } label: {
+                    InkNib(kind: kind, ink: ink(for: kind), isSelected: isSelected, pointing: pointing)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(kind.label)
+                .accessibilityValue(colourName(for: kind) ?? "")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+        .animation(Design.motion(Design.snappy, reduce: reduceMotion), value: editor.inkTool.kind)
+    }
+
+    /// The ink a pen's tip is painted in, as the page shows it.
+    private func ink(for kind: InkToolKind) -> Color? {
+        guard kind == .pen || kind == .highlighter else { return nil }
+        let style: UIUserInterfaceStyle = colorScheme == .dark ? .dark : .light
+        return Color(uiColor: editor.inkTool[inking: kind].color.swatchFace(for: style, kind: kind))
+    }
+
+    private func colourName(for kind: InkToolKind) -> String? {
+        guard kind == .pen || kind == .highlighter else { return nil }
+        return editor.inkTool[inking: kind].color.name
     }
 }
 

@@ -65,6 +65,7 @@ each language's colour (`CodeLanguage.colorHex`).
 | U1 | Tokens, the desk, Home as a desk | Home seen in light and dark on an iPad and a phone simulator | |
 | U2 | Code block header, haptics and springs | A block's header and Run seen; check, mode, tool and copy feel distinct on a device | |
 | U3 | Paper styles return (vector, per the old design note) | Dots, grid and lined seen in all three view modes at three zooms, with no drift | |
+| U4 | The hotbar island, step 1: the ink tools drawn as nibs in their ink, the picked one raised (`InkNib`) | Each dock seen in light and dark; a colour change repaints the tip; VoiceOver reads the tool and its colour | |
 
 ## Docs this changes
 
