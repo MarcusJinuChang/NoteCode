@@ -24,6 +24,7 @@ enum NoteShortcut: CaseIterable, Sendable {
     case heading1, heading2, heading3, body
     case strikethrough, underline, bulletedList, codeBlock
     case inlineFormula, displayFormula
+    case alignLeft, alignCenter, alignRight
     case runBlock, copyBlock
     case toggleMode
     case pen, highlighter, eraser, lasso
@@ -51,6 +52,9 @@ enum NoteShortcut: CaseIterable, Sendable {
         case .codeBlock:     "Code Block"
         case .inlineFormula: "Inline Formula"
         case .displayFormula: "Display Formula"
+        case .alignLeft:     "Align Left"
+        case .alignCenter:   "Align Centre"
+        case .alignRight:    "Align Right"
         case .runBlock:      "Run Block"
         case .copyBlock:     "Copy Block"
         case .toggleMode:    "Text / Draw"
@@ -92,6 +96,10 @@ enum NoteShortcut: CaseIterable, Sendable {
         case .bulletedList:  "l"
         case .codeBlock:     "k"
         case .inlineFormula, .displayFormula: "m"
+        // ⌘{, ⌘| and ⌘}, as in Pages and TextEdit.
+        case .alignLeft:     "["
+        case .alignCenter:   "\\"
+        case .alignRight:    "]"
         case .runBlock:      "r"
         case .copyBlock:     "c"
         case .toggleMode:    "d"
@@ -124,7 +132,7 @@ enum NoteShortcut: CaseIterable, Sendable {
              .find, .print, .newNote, .settings, .biggerText, .smallerText:
             .command
         case .redo, .strikethrough, .bulletedList, .codeBlock, .inlineFormula, .copyBlock, .toggleMode,
-             .newFolder, .searchNotes, .home:
+             .newFolder, .searchNotes, .home, .alignLeft, .alignCenter, .alignRight:
             [.command, .shift]
         case .heading1, .heading2, .heading3, .body, .displayFormula:
             [.command, .option]

@@ -356,8 +356,23 @@ nonisolated struct InlineNode: Equatable, Sendable {
         /// The `\` of `\$`, which makes the dollar after it a dollar. A
         /// marker on its own, not one of a pair: nothing closes it.
         case escape
+        /// A paragraph's or heading's `{.center}`, `{.right}` or
+        /// `{.justify}` at its end, with the spaces before it
+        /// (`ParagraphAlignment`). A marker on its own, like the escape.
+        case alignment(ParagraphAlignment)
 
         var isMarker: Bool { self != .text }
+
+        /// What an alignment marker sets; `nil` for every other node.
+        var alignment: ParagraphAlignment? {
+            if case .alignment(let alignment) = self { return alignment }
+            return nil
+        }
+
+        /// A marker made of words that are not the note's: a run's tags,
+        /// which `isSpanTag` names, and an alignment's. Search and the word
+        /// count leave these out.
+        var isTag: Bool { isSpanTag || alignment != nil }
 
         var markup: InlineMarkup? {
             switch self {
@@ -365,6 +380,7 @@ nonisolated struct InlineNode: Equatable, Sendable {
             case .opening(let markup):  markup
             case .closing(let markup):  markup
             case .escape:               nil
+            case .alignment:            nil
             }
         }
 
@@ -383,6 +399,9 @@ nonisolated struct InlineNode: Equatable, Sendable {
             // Odd one out: the others are 0 to 2 here, so this is 3 with
             // no markup, which nothing else is.
             case .escape:  3
+            // 3 too, as the escape is, plus high bits no markup's reach.
+            case .alignment(let alignment):
+                3 &+ (ParagraphAlignment.allCases.firstIndex(of: alignment)! &+ 1) &* 0x4_0000_0000_0000
             }
             let markupBits: Int = switch markup {
             case nil:                 0
@@ -446,7 +465,7 @@ nonisolated struct InlineSpan: Equatable, Sendable {
             case .opening(let markup):
                 open.append((spans.count, node.range))
                 spans.append(InlineSpan(markup: markup, range: node.range, contentRange: node.range, destination: node.destination))
-            case .escape:
+            case .escape, .alignment:
                 break
             case .closing:
                 // The parser only makes pairs that nest, so the innermost
@@ -533,6 +552,21 @@ nonisolated struct BlockNode: Equatable, Sendable {
         case .blockQuote(_, let inlines): inlines
         case .rule(let inlines):          inlines
         case .code, .math:                []
+        }
+    }
+
+    /// How the block lines up: a paragraph's or heading's alignment tag,
+    /// the last of its nodes before the line's end. `nil` is the left.
+    var alignment: ParagraphAlignment? {
+        switch kind {
+        case .paragraph(let inlines), .heading(_, let inlines):
+            for node in inlines.reversed() {
+                if let alignment = node.kind.alignment { return alignment }
+                if node.kind != .text { return nil }
+            }
+            return nil
+        default:
+            return nil
         }
     }
 

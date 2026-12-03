@@ -286,6 +286,23 @@ nonisolated enum MarkdownFormatting {
             )
         }
 
+        // A centred line broken in its words: both halves stay centred, or
+        // the first would go back to the left. The tag is written at the
+        // first half's end too, which a line with words before the caret
+        // can hold (a line of only a tag would show it as text).
+        if let block = DocumentParser.parse(lineText).first, let alignment = block.alignment,
+           let tag = block.inlines.first(where: { $0.kind.alignment != nil }),
+           caret < line.location + NSRange(tag.range, in: lineText).location,
+           !text.substring(with: NSRange(location: line.location, length: caret - line.location))
+               .allSatisfy({ $0 == " " || $0 == "\t" || $0 == "#" }) {
+            let insertion = " " + alignment.tag + "\n"
+            return TextEdit(
+                range: NSRange(location: caret, length: 0),
+                replacement: insertion,
+                selection: NSRange(location: caret + (insertion as NSString).length, length: 0)
+            )
+        }
+
         // Not a list. Only a caret moved past closing markers needs an edit.
         guard caret != original else { return nil }
         return TextEdit(

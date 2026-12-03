@@ -81,8 +81,8 @@ nonisolated struct SpanStyle: Hashable, Sendable {
         return end
     }
 
-    /// `text` with every run's tags replaced by word joiners, a unit for a
-    /// unit: what search reads, so a tag is never found and an excerpt never
+    /// `text` with every run's tags, and every alignment tag, replaced by
+    /// word joiners, a unit for a unit: what search reads, so a tag is never found and an excerpt never
     /// shows one, and every offset still points at the same character of the
     /// note, for the matches opening a result highlights.
     ///
@@ -92,7 +92,7 @@ nonisolated struct SpanStyle: Hashable, Sendable {
         guard mayHoldTags(text) else { return text }
         let masked = NSMutableString(string: text)
         for block in DocumentParser.parse(text) {
-            for inline in block.inlines where inline.kind.isSpanTag {
+            for inline in block.inlines where inline.kind.isTag {
                 let units = NSRange(inline.range, in: text)
                 masked.replaceCharacters(in: units, with: String(repeating: "\u{2060}", count: units.length))
             }
@@ -101,12 +101,14 @@ nonisolated struct SpanStyle: Hashable, Sendable {
     }
 
     /// Whether `text` could hold a tag at all, so a search of notes with none
-    /// doesn't parse them: a run's `<span style="`, an underline's `<u>`, or
-    /// a highlight's `==` and an emoji (a note of code is full of `==`).
+    /// doesn't parse them: a run's `<span style="`, an underline's `<u>`, a
+    /// highlight's `==` and an emoji (a note of code is full of `==`), or an
+    /// alignment's `{.center}`.
     private static func mayHoldTags(_ text: String) -> Bool {
         text.range(of: tagPrefix, options: .caseInsensitive) != nil
             || text.range(of: InlineTag.underlineOpen, options: .caseInsensitive) != nil
             || HighlightColour.allCases.contains { text.contains(InlineTag.highlightMark + $0.emoji) }
+            || ParagraphAlignment.allCases.contains { text.contains($0.tag) }
     }
 
     /// The declarations after `style="`, from `start`, and `">`: the style,

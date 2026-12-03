@@ -38,8 +38,21 @@ nonisolated enum InlineParser {
     /// `snake_case_name` stays an identifier. `~~` has no such rule, as
     /// before. A note about code is full of these, and with markers hidden a
     /// false span would make characters vanish.
-    static func parse(_ text: String, in range: Range<String.Index>) -> [InlineNode] {
+    ///
+    /// - Parameter alignable: whether a `{.center}`, `{.right}` or
+    ///   `{.justify}` ending the line is its alignment
+    ///   (`ParagraphAlignment`): a paragraph's and a heading's is. It is set
+    ///   aside before anything else is read, so nothing pairs across it.
+    static func parse(_ text: String, in range: Range<String.Index>, alignable: Bool = false) -> [InlineNode] {
         guard !range.isEmpty else { return [] }
+        if alignable, let tag = ParagraphAlignment.trailingTag(in: text, range: range) {
+            var nodes = parse(text, in: range.lowerBound..<tag.range.lowerBound)
+            nodes.append(InlineNode(kind: .alignment(tag.alignment), range: tag.range, attributes: .plain))
+            if tag.range.upperBound < range.upperBound {
+                nodes.append(InlineNode(kind: .text, range: tag.range.upperBound..<range.upperBound, attributes: .plain))
+            }
+            return nodes
+        }
         var pieces: [Piece] = []
         collect(text, in: range, allowsLinks: true, into: &pieces)
         pieces.sort { $0.range.lowerBound < $1.range.lowerBound }

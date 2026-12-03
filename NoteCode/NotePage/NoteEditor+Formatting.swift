@@ -44,6 +44,14 @@ extension NoteEditor {
         toggleList(.bullet)
     }
 
+    /// Lines the paragraphs and headings at the caret up as `alignment`, or
+    /// on the left for `nil` (More › Alignment, ⌘{ ⌘| ⌘}).
+    func setAlignment(_ alignment: ParagraphAlignment?) {
+        perform { [textTarget] text, selection in
+            MarkdownFormatting.setAlignment(alignment, in: text, selection: selection, codeRanges: textTarget?.codeRanges ?? [])
+        }
+    }
+
     /// Makes the lines at the caret a quote, or takes the quote off them.
     func toggleQuote() {
         perform { MarkdownFormatting.toggleQuote(in: $0, selection: $1) }

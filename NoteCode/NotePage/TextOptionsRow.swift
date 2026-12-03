@@ -187,6 +187,8 @@ private struct MoreMenu: View {
                 Button { editor.beginLink() } label: { Label("Link", systemImage: "link") }
                     .disabled(caret.link)
                 Divider()
+                AlignmentMenu(editor: editor, caret: caret)
+                Divider()
             }
             ForEach(MarkdownFormatting.ListStyle.allCases, id: \.self) { style in
                 Toggle(isOn: Binding(get: { caret.list == style }, set: { _ in editor.toggleList(style) })) {
@@ -212,6 +214,34 @@ private struct MoreMenu: View {
         .modifier(HotbarMenuStyle())
         .menuOrder(.fixed)
         .accessibilityLabel("More")
+    }
+}
+
+/// Left, Centre, Right and Justify for the paragraph or heading at the
+/// caret (`ParagraphAlignment`), the one it has ticked. Picking the ticked
+/// one again puts the line back on the left.
+private struct AlignmentMenu: View {
+    @Bindable var editor: NoteEditor
+    var caret: MarkdownFormatting.CaretFormatting
+
+    var body: some View {
+        Menu {
+            Toggle(isOn: Binding(get: { caret.alignment == nil }, set: { _ in editor.setAlignment(nil) })) {
+                Label("Left", systemImage: "text.alignleft")
+            }
+            ForEach(ParagraphAlignment.allCases, id: \.self) { alignment in
+                Toggle(isOn: Binding(
+                    get: { caret.alignment == alignment },
+                    set: { on in editor.setAlignment(on ? alignment : nil) }
+                )) {
+                    Label(alignment.title, systemImage: alignment.systemImage)
+                }
+            }
+        } label: {
+            Label("Alignment", systemImage: caret.alignment?.systemImage ?? "text.alignleft")
+        }
+        .menuOrder(.fixed)
+        .disabled(!caret.canAlign)
     }
 }
 

@@ -249,6 +249,13 @@ struct NoteCommands: Commands {
                 Button(NoteShortcut.body.title) { editor?.setHeading(level: 0) }
                     .keyboardShortcut(.body)
                 Divider()
+                Button(NoteShortcut.alignLeft.title) { editor?.setAlignment(nil) }
+                    .keyboardShortcut(.alignLeft)
+                Button(NoteShortcut.alignCenter.title) { editor?.setAlignment(.center) }
+                    .keyboardShortcut(.alignCenter)
+                Button(NoteShortcut.alignRight.title) { editor?.setAlignment(.right) }
+                    .keyboardShortcut(.alignRight)
+                Divider()
                 Button(NoteShortcut.bulletedList.title) { editor?.toggleBullet() }
                     .keyboardShortcut(.bulletedList)
                 Button(NoteShortcut.codeBlock.title) { editor?.insertCodeBlockInLastLanguage() }
